@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { deleteStudent } from "@/app/(app)/trainer/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { columnHelper, DataTable } from "@/components/data-table";
+import { StudentEmailDialog } from "@/components/student-email-dialog";
 import { StudentGroupsDialog } from "@/components/student-groups-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ const helper = columnHelper<StudentRow>();
 const sorting = [{ id: "person", desc: false }];
 const ALL = "__all__";
 
-/** Students with their groups: search by name or email, filter by group, edit groups or delete per row. */
+/** Students with their groups: search by name or email, filter by group, change email, edit groups or delete per row. */
 export function StudentsTable({ students, groups }: { students: StudentRow[]; groups: Group[] }) {
   const columns = useMemo(() => {
     const name = new Map(groups.map((g) => [g.id, g.name]));
@@ -51,6 +52,7 @@ export function StudentsTable({ students, groups }: { students: StudentRow[]; gr
         header: () => <span className="sr-only">Aktionen</span>,
         cell: ({ row }) => (
           <span className="inline-flex">
+            <StudentEmailDialog student={row.original} />
             <StudentGroupsDialog student={row.original} groups={groups} />
             <ConfirmDelete
               label={`${row.original.name} löschen`}

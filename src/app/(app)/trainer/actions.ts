@@ -228,6 +228,18 @@ export async function deleteStudent(userId: string) {
   revalidatePath("/trainer/schueler");
 }
 
+export async function changeStudentEmail(userId: string, _: ActionResult, data: FormData): Promise<ActionResult> {
+  await requireTrainer();
+  const parsed = emailSchema.safeParse(data.get("email"));
+  if (!parsed.success) return fail(parsed.error);
+  const taken = await db.query.user.findFirst({ where: and(eq(user.email, parsed.data), ne(user.id, userId)) });
+  if (taken) return { error: "Diese E-Mail-Adresse hat schon ein anderes Konto" };
+  // only students, like deleteStudent
+  await db.update(user).set({ email: parsed.data, updatedAt: new Date() }).where(and(eq(user.id, userId), ne(user.role, "admin")));
+  revalidatePath("/trainer/schueler");
+  return ok();
+}
+
 export async function createCategory(_: ActionResult, data: FormData): Promise<ActionResult> {
   await requireTrainer();
   const parsed = z.string().trim().min(1, "Name der Kategorie fehlt").max(100).safeParse(data.get("name"));
