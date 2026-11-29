@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { deleteStudent } from "@/app/(app)/trainer/actions";
+import { changeStudentEmail, deleteStudent } from "@/app/(app)/trainer/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { columnHelper, DataTable } from "@/components/data-table";
-import { StudentEmailDialog } from "@/components/student-email-dialog";
+import { EmailDialog } from "@/components/email-dialog";
 import { StudentGroupsDialog } from "@/components/student-groups-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,7 @@ export function StudentsTable({ students, groups }: { students: StudentRow[]; gr
         header: () => <span className="sr-only">Aktionen</span>,
         cell: ({ row }) => (
           <span className="inline-flex">
-            <StudentEmailDialog student={row.original} />
+            <EmailDialog action={changeStudentEmail.bind(null, row.original.id)} person={row.original} />
             <StudentGroupsDialog student={row.original} groups={groups} />
             <ConfirmDelete
               label={`${row.original.name} löschen`}

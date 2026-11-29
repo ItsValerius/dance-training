@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -95,5 +95,23 @@ export async function requestReset(_: ActionResult, data: FormData): Promise<Act
       console.error(e);
     }
   }
+  return { ok: Date.now() };
+}
+
+export async function changeOwnEmail(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  const parsed = z.email("Keine gültige E-Mail-Adresse").trim().toLowerCase().max(200).safeParse(data.get("email"));
+  if (!parsed.success) return { error: parsed.error.issues.map((i) => i.message).join(", ") };
+  try {
+    await auth.api.verifyPassword({ body: { password: String(data.get("password") ?? "") }, headers: await headers() });
+  } catch (e) {
+    // better-auth wants a recent login for this (default: within a day)
+    if ((e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return { error: "Bitte melde dich einmal neu an und versuch es dann noch einmal." };
+    return { error: "Das Passwort stimmt nicht." };
+  }
+  const taken = await db.query.user.findFirst({ where: and(eq(user.email, parsed.data), ne(user.id, me.id)) });
+  if (taken) return { error: "Diese E-Mail-Adresse hat schon ein anderes Konto" };
+  await db.update(user).set({ email: parsed.data, updatedAt: new Date() }).where(eq(user.id, me.id));
+  revalidatePath("/", "layout");
   return { ok: Date.now() };
 }

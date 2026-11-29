@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { changeOwnEmail } from "@/app/actions";
 import { getSession, isTrainer } from "@/lib/auth";
+import { EmailDialog } from "./email-dialog";
 import { ModeToggle } from "./mode-toggle";
 import { NavLinks } from "./nav-links";
 import { SignOutButton } from "./sign-out-button";
@@ -34,6 +36,7 @@ async function NavSession() {
           account={
             <>
               <span className="mr-auto truncate font-semibold text-muted-foreground">{session.user.name}</span>
+              <EmailDialog action={changeOwnEmail} person={session.user} own />
               <ModeToggle />
               <SignOutButton />
             </>
@@ -43,6 +46,7 @@ async function NavSession() {
       {/* on phones these live in the menu sheet */}
       <div className="ml-auto flex items-center gap-1 max-md:hidden">
         <span className="mr-1 hidden max-w-40 truncate text-sm font-semibold text-muted-foreground lg:block">{session.user.name}</span>
+        <EmailDialog action={changeOwnEmail} person={session.user} own />
         <ModeToggle />
         <SignOutButton />
       </div>
