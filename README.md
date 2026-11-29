@@ -48,4 +48,4 @@ A local database already at the current schema via `db:push` needs the migration
 - `pnpm seed` — dev data on an empty database (trainer `coach@example.com`, students `mia@`, `leo@`, `ella@example.com`; password `password123`)
 - `pnpm test` — unit tests (`node --test`)
 - `pnpm db:generate` / `pnpm db:migrate` — create / apply schema migrations; `pnpm db:studio` — browse the database
-- For Turso: set `DATABASE_URL=libsql://…` and `DATABASE_AUTH_TOKEN`. On Vercel the Turso integration's `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` take precedence (they survive secret rotation).
+- For Turso: set `DATABASE_URL=libsql://…` and `DATABASE_AUTH_TOKEN`. On Vercel (only there) the Turso integration's `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` take precedence, since they survive secret rotation.
