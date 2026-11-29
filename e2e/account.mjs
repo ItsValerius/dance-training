@@ -1,0 +1,98 @@
+// Click-through of the account menu and profile page in a real browser.
+// Needs: `pnpm seed` (local.db), `pnpm dev` on :3000, once `npx playwright install chromium-headless-shell`.
+// Run: pnpm e2e. Changes Ella's name, password and theme and puts them back.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const BASE = "http://localhost:3000"; // the only origin the local login accepts (BETTER_AUTH_URL)
+const browser = await chromium.launch();
+const errors = [];
+
+function watch(page, label) {
+  page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${label} console: ${m.text().slice(0, 200)}`));
+}
+
+async function login(page, email) {
+  await page.goto(BASE + "/anmelden");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort", { exact: true }).fill("password123");
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/anmelden"));
+}
+
+try {
+  // desktop
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, "desktop");
+  await login(page, "ella@example.com");
+
+  // the menu must close on navigation, or its overlay blocks the page
+  await page.getByRole("button", { name: "Konto von Ella" }).click();
+  await page.getByRole("menuitem", { name: "Profil" }).click();
+  await page.waitForURL("**/profil");
+  await page.getByRole("menu").waitFor({ state: "hidden" });
+  console.log("ok  menu → Profil, menu closed");
+
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Ella Test");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByText("Gespeichert.").waitFor();
+  await page.getByRole("button", { name: "Konto von Ella Test" }).waitFor();
+  await name.pressSequentially("x");
+  await page.getByText("Gespeichert.").waitFor({ state: "hidden" });
+  await name.fill("Ella");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Konto von Ella" }).waitFor();
+  console.log("ok  name saved, nav updated, note hides on edit");
+
+  const changePassword = async (current, next) => {
+    await page.getByLabel("Aktuelles Passwort").fill(current);
+    await page.getByLabel("Neues Passwort").fill(next);
+    await page.getByLabel("Noch einmal").fill(next);
+    await page.getByRole("button", { name: "Passwort ändern" }).click();
+  };
+  await changePassword("falsch123", "newpass123");
+  await page.getByText("Das aktuelle Passwort stimmt nicht.").waitFor();
+  const other = await browser.newPage();
+  await login(other, "ella@example.com");
+  await changePassword("password123", "newpass123");
+  await page.getByText("Dein Passwort ist geändert.").waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Profil" }).waitFor(); // still logged in here
+  await other.goto(BASE + "/profil");
+  await other.waitForURL("**/anmelden"); // signed out there
+  await other.close();
+  await changePassword("newpass123", "password123");
+  await page.getByText("Dein Passwort ist geändert.").waitFor();
+  console.log("ok  password: wrong one rejected, change keeps this device, signs out the other");
+
+  await page.getByRole("button", { name: "Konto von Ella" }).click();
+  await page.getByRole("menuitemradio", { name: "Dunkel" }).click();
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+  await page.getByRole("menuitemradio", { name: "Hell" }).click();
+  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+  await page.getByRole("menuitemradio", { name: "Wie das Gerät" }).click();
+  console.log("ok  theme icons");
+  await page.getByRole("menuitem", { name: "Abmelden" }).click();
+  await page.waitForURL("**/anmelden");
+  console.log("ok  Abmelden");
+  await page.close();
+
+  // phone: the account menu sits in the menu sheet
+  const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  watch(phone, "phone");
+  await login(phone, "ella@example.com");
+  await phone.getByRole("button", { name: "Menü öffnen" }).click();
+  await phone.getByRole("button", { name: "Konto von Ella" }).click();
+  await phone.getByRole("menuitem", { name: "Profil" }).click();
+  await phone.waitForURL("**/profil");
+  await phone.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "horizontal scroll on phone");
+  console.log("ok  phone: sheet → menu → Profil, sheet closed");
+
+  assert.deepEqual(errors, []);
+  console.log("all ok");
+} finally {
+  await browser.close();
+}

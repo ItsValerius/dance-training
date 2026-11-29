@@ -22,7 +22,7 @@ const linksFor = {
   ],
 } satisfies Record<string, { href: string; label: string; also?: string }[]>;
 
-/** Section tabs from `md` up, a menu sheet below (with `account`: account menu, theme). */
+/** Section tabs from `md` up, a menu sheet below (with `account`: the account menu). */
 export function NavLinks({ role, account }: { role: keyof typeof linksFor; account: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);

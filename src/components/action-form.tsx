@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 export type ActionResult = { error?: string; ok?: number } | undefined;
 
@@ -23,6 +23,8 @@ export function ActionForm({
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const ref = useRef<HTMLFormElement>(null);
+  // hides the success note once the form is edited again, so it never vouches for unsaved input
+  const [edited, setEdited] = useState(false);
 
   useEffect(() => {
     if (!state?.ok) return;
@@ -36,15 +38,17 @@ export function ActionForm({
       ref={ref}
       className={className}
       // not `action=`: React 19 clears `action` forms after every submit, which wipes input on errors
+      onInput={() => setEdited(true)}
       onSubmit={(e) => {
         e.preventDefault();
+        setEdited(false);
         const data = new FormData(e.currentTarget);
         startTransition(() => formAction(data));
       }}
     >
       <fieldset disabled={pending} className="contents">{children}</fieldset>
       {state?.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
-      {success && <p role="status" className="text-sm text-success-ink">{state?.ok && !pending ? success : ""}</p>}
+      {success && <p role="status" className="text-sm text-success-ink">{state?.ok && !pending && !edited ? success : ""}</p>}
     </form>
   );
 }

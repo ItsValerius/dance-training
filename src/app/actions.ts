@@ -13,6 +13,9 @@ import { isAssigned } from "@/lib/queries";
 import { appUrl, sendMail } from "@/lib/mail";
 import { hashToken } from "@/lib/tokens";
 
+const ok = (): ActionResult => ({ ok: Date.now() });
+const errorMessage = (e: unknown) => (console.error(e), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
+
 /** Student checks an exercise of a plan off (or un-checks it). Only current plans assigned to them. */
 export async function setDone(planId: string, exerciseId: string, done: boolean): Promise<{ ok: boolean }> {
   const me = await requireUser();
@@ -95,11 +98,8 @@ export async function requestReset(_: ActionResult, data: FormData): Promise<Act
       console.error(e);
     }
   }
-  return { ok: Date.now() };
+  return ok();
 }
-
-const ok = (): ActionResult => ({ ok: Date.now() });
-const errorMessage = (e: unknown) => (console.error(e), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
 
 export async function updateName(_: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await requireUser();
@@ -116,24 +116,15 @@ export async function changeOwnPassword(_: ActionResult, data: FormData): Promis
   if (newPassword.length < 8) return { error: "Das neue Passwort braucht mindestens 8 Zeichen." };
   if (newPassword !== data.get("repeat")) return { error: "Die beiden neuen Passwörter sind nicht gleich." };
   try {
-    // signs out every other device; this one gets a fresh session cookie
-    await auth.api.changePassword({ body: { currentPassword: String(data.get("currentPassword") ?? ""), newPassword, revokeOtherSessions: true }, headers: await headers() });
+    const h = await headers();
+    await auth.api.changePassword({ body: { currentPassword: String(data.get("currentPassword") ?? ""), newPassword }, headers: h });
+    // not changePassword's revokeOtherSessions: that swaps this session's token too, and the page re-render in this
+    // same request still sends the old cookie, so it would land on /anmelden
+    await auth.api.revokeOtherSessions({ headers: h });
   } catch (e) {
     const code = (e as { body?: { code?: string } }).body?.code;
     if (code === "INVALID_PASSWORD") return { error: "Das aktuelle Passwort stimmt nicht." };
     return { error: errorMessage(e) };
   }
-  return ok();
-}
-
-// shortcut: the avatar is a small data URL in user.image (~10 KB, resized in the browser); move to Blob storage if it ever needs to be bigger
-const avatarSchema = z.union([z.literal(""), z.string().max(60_000, "Bild ist zu groß").regex(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/, "Kein gültiges Bild")]);
-
-export async function setAvatar(_: ActionResult, data: FormData): Promise<ActionResult> {
-  const me = await requireUser();
-  const parsed = avatarSchema.safeParse(data.get("image") ?? "");
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  await db.update(user).set({ image: parsed.data || null, updatedAt: new Date() }).where(eq(user.id, me.id));
-  revalidatePath("/", "layout");
   return ok();
 }

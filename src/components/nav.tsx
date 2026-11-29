@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getSession, isTrainer } from "@/lib/auth";
 import { AccountMenu } from "./account-menu";
-import { ModeToggle } from "./mode-toggle";
 import { NavLinks } from "./nav-links";
 
 /** Bar and wordmark are static (in the prerendered shell); only the session-dependent parts stream in. */
@@ -33,16 +32,14 @@ async function NavSession() {
           role={isTrainer(session.user) ? "trainer" : "student"}
           account={
             <>
-              <AccountMenu name={session.user.name} image={session.user.image ?? null} className="mr-auto" />
-              <ModeToggle />
+              <AccountMenu name={session.user.name} className="mr-auto" />
             </>
           }
         />
       </div>
       {/* on phones these live in the menu sheet */}
       <div className="ml-auto flex items-center gap-1 max-md:hidden">
-        <ModeToggle />
-        <AccountMenu name={session.user.name} image={session.user.image ?? null} className="text-sm" nameClassName="hidden max-w-40 lg:block" />
+        <AccountMenu name={session.user.name} className="text-sm" nameClassName="hidden max-w-40 lg:block" />
       </div>
     </>
   );

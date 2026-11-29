@@ -1,6 +1,5 @@
 import { changeOwnPassword, updateName } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
-import { AvatarPicker } from "@/components/avatar-picker";
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +12,6 @@ export default async function ProfilePage() {
   return (
     <main className="mx-auto w-full max-w-2xl space-y-6 px-4 pt-6 pb-16">
       <h1 className="text-2xl font-extrabold tracking-tight">Profil</h1>
-
-      <section className="surface space-y-4 p-4 sm:p-6">
-        <h2 className="text-lg font-bold">Foto</h2>
-        <AvatarPicker name={me.name} image={me.image ?? null} />
-      </section>
 
       <section className="surface space-y-4 p-4 sm:p-6">
         <h2 className="text-lg font-bold">Name</h2>
@@ -42,11 +36,11 @@ export default async function ProfilePage() {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="newPassword">Neues Passwort</Label>
-            <PasswordInput id="newPassword" name="newPassword" required minLength={8} autoComplete="new-password" />
+            <PasswordInput id="newPassword" name="newPassword" required minLength={8} maxLength={128} autoComplete="new-password" />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="repeat">Noch einmal</Label>
-            <PasswordInput id="repeat" name="repeat" required minLength={8} autoComplete="new-password" />
+            <PasswordInput id="repeat" name="repeat" required minLength={8} maxLength={128} autoComplete="new-password" />
           </div>
           <Button type="submit" className="justify-self-start">Passwort ändern</Button>
         </ActionForm>
