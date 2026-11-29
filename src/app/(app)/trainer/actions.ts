@@ -22,7 +22,7 @@ const exerciseSchema = z.object({
   title: z.string().trim().min(1, "Titel fehlt").max(200),
   description: z.string().trim().max(5000).transform((s) => s || null),
   categoryIds: z.array(z.string().min(1)),
-  youtubeId: z.string().transform((u, ctx) => youtubeId(u) ?? (ctx.addIssue({ code: "custom", message: "Kein gültiger YouTube-Link" }), z.NEVER)),
+  youtubeId: z.string().trim().transform((u, ctx) => (u ? (youtubeId(u) ?? (ctx.addIssue({ code: "custom", message: "Kein gültiger YouTube-Link" }), z.NEVER)) : null)),
 });
 
 const parseExercise = (data: FormData) =>
@@ -30,7 +30,7 @@ const parseExercise = (data: FormData) =>
     title: data.get("title"),
     description: data.get("description") ?? "",
     categoryIds: data.getAll("categoryIds"),
-    youtubeId: data.get("youtubeUrl"),
+    youtubeId: data.get("youtubeUrl") ?? "",
   });
 
 /** Unique URL slug for an exercise title; `ownId` lets an exercise keep its own slug on edit. */

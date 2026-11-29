@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { DoneToggle } from "@/components/done-toggle";
 import { Video } from "@/components/video";
 
-export type ExerciseItem = { id: string; title: string; description: string | null; youtubeId: string; done: boolean; alsoIn: string[] };
+export type ExerciseItem = { id: string; title: string; description: string | null; youtubeId: string | null; done: boolean; alsoIn: string[] };
 export type CategoryGroup = { category: string; items: ExerciseItem[] };
 
 /**
@@ -70,7 +70,7 @@ export function ExerciseList({ planId, groups, past = false }: { planId: string;
                 data-exercise={`${planId}-${e.id}`}
                 className={cn("surface flex scroll-mt-20 flex-col overflow-hidden transition-colors", e.done && "border-success/40 bg-success-soft")}
               >
-                <Video id={e.youtubeId} title={e.title} className="rounded-none" onPlay={() => markPlayed(e.id, "card")} />
+                {e.youtubeId && <Video id={e.youtubeId} title={e.title} className="rounded-none" onPlay={() => markPlayed(e.id, "card")} />}
                 <div className="flex flex-col gap-3 p-4">
                   <div className="flex items-start gap-2">
                     <h4 className="flex-1 text-lg leading-snug font-bold break-words hyphens-auto">{e.title}</h4>
@@ -100,7 +100,7 @@ export function ExerciseList({ planId, groups, past = false }: { planId: string;
                       </span>
                       <ChevronDown aria-hidden className="size-5 shrink-0 text-success-ink transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                     </summary>
-                    <Video id={e.youtubeId} title={e.title} className="rounded-none" onPlay={() => markPlayed(e.id, "row")} />
+                    {e.youtubeId && <Video id={e.youtubeId} title={e.title} className="rounded-none" onPlay={() => markPlayed(e.id, "row")} />}
                     <div className="flex flex-col gap-3 p-4">
                       {e.description && <p className="whitespace-pre-line text-muted-foreground">{e.description}</p>}
                       {!past && <DoneToggle planId={planId} exerciseId={e.id} done={e.done} title={e.title} onToggle={(d) => onToggle(e.id, d)} />}

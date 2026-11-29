@@ -4,21 +4,20 @@ import { Label } from "@/components/ui/label";
 import { MultiPicker } from "@/components/multi-picker";
 import { Textarea } from "@/components/ui/textarea";
 
-type Defaults = { title: string; categoryIds: string[]; youtubeId: string; description: string | null };
+type Defaults = { title: string; categoryIds: string[]; youtubeId: string | null; description: string | null };
 
 /** Form fields shared by "create exercise" and "edit exercise". */
 export function ExerciseFields({ categories, defaults }: { categories: { value: string; label: string }[]; defaults?: Defaults }) {
   return (
     <>
       <div className="grid gap-1.5">
-        <Label htmlFor="youtubeUrl">YouTube-Link</Label>
+        <Label htmlFor="youtubeUrl">YouTube-Link (optional)</Label>
         <Input
           id="youtubeUrl"
           name="youtubeUrl"
           type="url"
-          required
           placeholder="https://youtu.be/…"
-          defaultValue={defaults && `https://youtu.be/${defaults.youtubeId}`}
+          defaultValue={defaults?.youtubeId ? `https://youtu.be/${defaults.youtubeId}` : undefined}
         />
       </div>
       <div className="grid gap-1.5">

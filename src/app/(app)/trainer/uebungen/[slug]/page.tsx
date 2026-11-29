@@ -66,7 +66,7 @@ export default async function ExercisePage({ params }: PageProps<"/trainer/uebun
         </div>
       </div>
       <div className="max-w-3xl space-y-3">
-        <Video id={ex.youtubeId} title={ex.title} />
+        {ex.youtubeId && <Video id={ex.youtubeId} title={ex.title} />}
         {ex.description && <p className="whitespace-pre-line text-muted-foreground">{ex.description}</p>}
       </div>
 

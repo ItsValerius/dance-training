@@ -33,7 +33,7 @@ export const exercise = sqliteTable("exercise", {
   title: text("title").notNull(),
   slug: text("slug").notNull().unique(),
   description: text("description"),
-  youtubeId: text("youtube_id").notNull(),
+  youtubeId: text("youtube_id"),
   createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
