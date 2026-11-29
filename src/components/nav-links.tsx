@@ -22,7 +22,7 @@ const linksFor = {
   ],
 } satisfies Record<string, { href: string; label: string; also?: string }[]>;
 
-/** Section tabs from `md` up, a menu sheet below (with `account`: the account menu). */
+/** Section tabs from `md` up, a menu sheet below (with `account`: profile, theme, sign out). */
 export function NavLinks({ role, account }: { role: keyof typeof linksFor; account: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -52,7 +52,7 @@ export function NavLinks({ role, account }: { role: keyof typeof linksFor; accou
             )}
           </nav>
           {/* `account` comes from the server, so close the sheet here when its profile link is followed */}
-          <SheetFooter onClick={(e) => (e.target as Element).closest("a") && setOpen(false)} className="mt-auto flex-row items-center gap-1 border-t p-0 pt-3">{account}</SheetFooter>
+          <SheetFooter onClick={(e) => (e.target as Element).closest("a") && setOpen(false)} className="mt-auto border-t p-0 pt-3">{account}</SheetFooter>
         </SheetContent>
       </Sheet>
       <div className="flex gap-1 max-md:hidden">

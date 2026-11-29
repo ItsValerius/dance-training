@@ -103,8 +103,8 @@ export async function requestReset(_: ActionResult, data: FormData): Promise<Act
 
 export async function updateName(_: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await requireUser();
-  const parsed = z.string().trim().min(1, "Name fehlt").max(100).safeParse(data.get("name"));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const parsed = z.string().trim().min(1, "Bitte gib deinen Namen ein.").max(100, "Der Name darf höchstens 100 Zeichen haben.").safeParse(data.get("name"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message, field: "name" };
   await db.update(user).set({ name: parsed.data, updatedAt: new Date() }).where(eq(user.id, me.id));
   revalidatePath("/", "layout");
   return ok();
@@ -113,8 +113,8 @@ export async function updateName(_: ActionResult, data: FormData): Promise<Actio
 export async function changeOwnPassword(_: ActionResult, data: FormData): Promise<ActionResult> {
   await requireUser();
   const newPassword = String(data.get("newPassword") ?? "");
-  if (newPassword.length < 8) return { error: "Das neue Passwort braucht mindestens 8 Zeichen." };
-  if (newPassword !== data.get("repeat")) return { error: "Die beiden neuen Passwörter sind nicht gleich." };
+  if (newPassword.length < 8) return { error: "Das neue Passwort braucht mindestens 8 Zeichen.", field: "newPassword" };
+  if (newPassword !== data.get("repeat")) return { error: "Die beiden neuen Passwörter sind nicht gleich.", field: "repeat" };
   try {
     const h = await headers();
     await auth.api.changePassword({ body: { currentPassword: String(data.get("currentPassword") ?? ""), newPassword }, headers: h });
@@ -123,7 +123,7 @@ export async function changeOwnPassword(_: ActionResult, data: FormData): Promis
     await auth.api.revokeOtherSessions({ headers: h });
   } catch (e) {
     const code = (e as { body?: { code?: string } }).body?.code;
-    if (code === "INVALID_PASSWORD") return { error: "Das aktuelle Passwort stimmt nicht." };
+    if (code === "INVALID_PASSWORD") return { error: "Das aktuelle Passwort stimmt nicht.", field: "currentPassword" };
     return { error: errorMessage(e) };
   }
   return ok();

@@ -1,20 +1,34 @@
 "use client";
 
 import { Play } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 
 /** Poster first (no YouTube chrome, no iframe until tapped), then the privacy-enhanced player. */
 export function Video({ id, title, className, onPlay }: { id: string; title: string; className?: string; onPlay?: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  // Next keeps a page you leave alive but hidden (React Activity) and only runs effect cleanups, so a playing
+  // iframe would keep going in the background. Blank it at once, then fall back to the poster.
+  useEffect(() => {
+    if (!playing) return;
+    return () => {
+      frame.current?.setAttribute("src", "about:blank");
+      setPlaying(false);
+    };
+  }, [playing]);
   const box = cn("relative block aspect-video w-full overflow-hidden rounded-2xl bg-muted", className);
 
   if (playing) {
     return (
       <iframe
         // keep keyboard focus on the video after the poster button disappears
-        ref={(el) => el?.focus()}
+        ref={(el) => {
+          frame.current = el;
+          el?.focus();
+        }}
         className={cn(box, "animate-in fade-in duration-300 ease-enter motion-reduce:animate-none")}
         src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
         title={title}

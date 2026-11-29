@@ -34,7 +34,7 @@ try {
   await page.getByRole("menu").waitFor({ state: "hidden" });
   console.log("ok  menu → Profil, menu closed");
 
-  const name = page.getByLabel("Name", { exact: true });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Ella Test");
   await page.getByRole("button", { name: "Speichern" }).click();
   await page.getByText("Gespeichert.").waitFor();
@@ -54,6 +54,12 @@ try {
   };
   await changePassword("falsch123", "newpass123");
   await page.getByText("Das aktuelle Passwort stimmt nicht.").waitFor();
+  const current = page.getByLabel("Aktuelles Passwort");
+  assert.equal(await current.getAttribute("aria-invalid"), "true", "wrong field not marked");
+  assert.ok(await current.evaluate((el) => el === document.activeElement), "wrong field not focused");
+  await current.pressSequentially("x");
+  await page.getByText("Das aktuelle Passwort stimmt nicht.").waitFor({ state: "hidden" });
+  assert.equal(await current.getAttribute("aria-invalid"), null, "mark not cleared on edit");
   const other = await browser.newPage();
   await login(other, "ella@example.com");
   await changePassword("password123", "newpass123");
@@ -65,7 +71,7 @@ try {
   await other.close();
   await changePassword("newpass123", "password123");
   await page.getByText("Dein Passwort ist geändert.").waitFor();
-  console.log("ok  password: wrong one rejected, change keeps this device, signs out the other");
+  console.log("ok  password: wrong one marked at its field, change keeps this device, signs out the other");
 
   await page.getByRole("button", { name: "Konto von Ella" }).click();
   await page.getByRole("menuitemradio", { name: "Dunkel" }).click();
@@ -79,17 +85,34 @@ try {
   console.log("ok  Abmelden");
   await page.close();
 
-  // phone: the account menu sits in the menu sheet
+  // a playing video must stop when you leave the page (Next keeps the page alive, hidden)
+  const video = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(video, "video");
+  await login(video, "ella@example.com");
+  await video.goto(BASE + "/");
+  await video.getByRole("button", { name: /^Video „.*“ abspielen$/ }).first().click();
+  await video.locator('iframe[src*="youtube-nocookie.com"]').waitFor();
+  await video.getByRole("link", { name: "Frühere Pläne" }).click();
+  await video.waitForURL("**/verlauf");
+  await video.waitForFunction(() => !document.querySelector('iframe[src*="youtube-nocookie.com"]'));
+  await video.goBack();
+  await video.getByRole("button", { name: /^Video „.*“ abspielen$/ }).first().waitFor();
+  console.log("ok  video stops on navigation, poster back on return");
+  await video.close();
+
+  // phone: profile, theme and sign-out are plain rows in the menu sheet
   const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
   watch(phone, "phone");
   await login(phone, "ella@example.com");
   await phone.getByRole("button", { name: "Menü öffnen" }).click();
-  await phone.getByRole("button", { name: "Konto von Ella" }).click();
-  await phone.getByRole("menuitem", { name: "Profil" }).click();
+  await phone.getByRole("radio", { name: "Dunkel" }).click();
+  await phone.waitForFunction(() => document.documentElement.classList.contains("dark"));
+  await phone.getByRole("radio", { name: "Wie das Gerät" }).click();
+  await phone.getByRole("link", { name: "Profil" }).click();
   await phone.waitForURL("**/profil");
   await phone.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "horizontal scroll on phone");
-  console.log("ok  phone: sheet → menu → Profil, sheet closed");
+  console.log("ok  phone: theme rows, sheet → Profil, sheet closed");
 
   assert.deepEqual(errors, []);
   console.log("all ok");
