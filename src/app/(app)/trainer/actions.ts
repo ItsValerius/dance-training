@@ -205,7 +205,7 @@ export async function inviteStudent(_: ActionResult, data: FormData): Promise<Ac
     await sendMail(
       parsed.data,
       "Einladung zur Tanztraining-Plattform",
-      `Hallo,\n\n${me.name} lädt dich zu Tanztraining ein. Dort findest du die Übungsvideos, die für dich ausgesucht wurden.\n\nÜber diesen Link legst du dein Konto an (${INVITE_DAYS} Tage gültig):\n${appUrl(`/einladung/${token}`)}`,
+      `Hallo,\n\n${me.name} lädt dich zur Tanztraining-Plattform ein. Dort findest du die Übungsvideos, die für dich ausgesucht wurden.\n\nÜber diesen Link legst du dein Konto an (${INVITE_DAYS} Tage gültig):\n${appUrl(`/einladung/${token}`)}`,
     );
   } catch (e) {
     console.error(describe(e));
