@@ -8,7 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Button } from "@/components/ui/button";
 
 /** "Duplizieren" button + dialog for a new title and due date; the action redirects to the copy. */
-export function DuplicatePlan({ plan }: { plan: { id: string; title: string } }) {
+export function DuplicatePlan({ plan }: { plan: { id: string; title: string; dueDate: string } }) {
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="ghost" size="icon" aria-label={`„${plan.title}“ duplizieren`} title="Duplizieren" />}>
@@ -20,7 +20,7 @@ export function DuplicatePlan({ plan }: { plan: { id: string; title: string } })
           <DialogDescription>Mit Übungen und Zuweisungen, ohne Fortschritt.</DialogDescription>
         </DialogHeader>
         <ActionForm action={duplicatePlan.bind(null, plan.id)} className="grid gap-3">
-          <PlanFields id={`copy-${plan.id}`} defaults={{ title: plan.title }} />
+          <PlanFields id={`copy-${plan.id}`} defaults={{ title: plan.title }} copyOf={plan.dueDate} />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>Abbrechen</DialogClose>
             <SubmitButton>Kopie anlegen</SubmitButton>

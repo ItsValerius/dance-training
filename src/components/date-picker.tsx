@@ -20,15 +20,17 @@ const today = () => {
 /**
  * Always-open calendar in the app's look instead of the browser's date input (which differs per OS). Picking the
  * date is the main job of the dialogs that use it, so it isn't hidden behind a field. Posts `name` as YYYY-MM-DD;
- * `labelledBy` is the id of the visible label. Without `defaultValue` (a new plan) it starts `defaultInDays` from
- * today and past days can't be picked: a plan due in the past would be expired the moment it is created.
+ * `labelledBy` is the id of the visible label. Without `defaultValue` (a new plan) it starts `defaultInDays` after
+ * `from` (a copied plan's due date) or after today, never in the past; past days can't be picked then: a plan due in
+ * the past would be expired the moment it is created.
  */
-export function DatePicker({ name, labelledBy, defaultValue, defaultInDays }: { name: string; labelledBy: string; defaultValue?: string; defaultInDays?: number }) {
+export function DatePicker({ name, labelledBy, defaultValue, defaultInDays, from }: { name: string; labelledBy: string; defaultValue?: string; defaultInDays?: number; from?: string }) {
   const [value, setValue] = useState(() => {
     if (defaultValue || defaultInDays === undefined) return defaultValue ?? "";
-    const d = today();
-    d.setDate(d.getDate() + defaultInDays);
-    return toIso(d);
+    const after = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + defaultInDays);
+    const next = from ? after(toDate(from)) : null;
+    // a week after an old plan would already be over: then a week from today
+    return toIso(next && next >= today() ? next : after(today()));
   });
   const hidden = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);

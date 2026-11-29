@@ -143,10 +143,18 @@ try {
   await dialog.getByRole("button", { name: "Anlegen" }).click();
   await trainer.waitForURL(/\/trainer\/plaene\/[^/]+$/);
   await trainer.getByText(new Date(`${due}T12:00:00Z`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^\d+\. /, "15. ")).first().waitFor();
+  // duplicating defaults to a week after the original's due date
+  const planUrl = trainer.url();
+  await trainer.goto(BASE + "/trainer/plaene");
+  await trainer.getByRole("button", { name: "„E2E Kalender“ duplizieren" }).click();
+  const weekLater = new Date(`${due}T12:00:00`); weekLater.setDate(weekLater.getDate() + 7);
+  assert.equal(await trainer.getByRole("dialog").locator('input[name="dueDate"]').inputValue(), iso(weekLater), "copy should default to a week after the original");
+  await trainer.keyboard.press("Escape");
+  await trainer.goto(planUrl);
   await trainer.getByRole("button", { name: "Löschen" }).click();
   await trainer.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
   await trainer.waitForURL("**/trainer/plaene");
-  console.log(`ok  plan: defaults to +7 days, keyboard picks, no past days, created with ${due}, deleted`);
+  console.log(`ok  plan: defaults to +7 days, keyboard picks, no past days, created with ${due}, copy defaults to +7 from it, deleted`);
   await trainer.close();
 
   // phone: profile, theme and sign-out are plain rows in the menu sheet
