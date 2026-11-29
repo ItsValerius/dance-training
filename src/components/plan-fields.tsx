@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -10,8 +11,8 @@ export function PlanFields({ id = "plan", defaults }: { id?: string; defaults?: 
         <Input id={`${id}-title`} name="title" required maxLength={200} defaultValue={defaults?.title} />
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-due`}>Fällig am</Label>
-        <Input id={`${id}-due`} name="dueDate" type="date" required defaultValue={defaults?.dueDate} />
+        <Label id={`${id}-due`}>Fällig am</Label>
+        <DatePicker name="dueDate" labelledBy={`${id}-due`} defaultValue={defaults?.dueDate} />
       </div>
     </>
   );

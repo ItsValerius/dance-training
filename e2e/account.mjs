@@ -111,6 +111,28 @@ try {
   console.log("ok  video stops on navigation, poster back on return");
   await video.close();
 
+  // trainer: a plan gets its due date from the app's calendar (not the browser's date input)
+  const trainer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(trainer, "trainer");
+  await login(trainer, "coach@example.com");
+  await trainer.waitForURL("**/trainer/plaene");
+  await trainer.getByRole("button", { name: /Neuer Plan/ }).first().click();
+  const dialog = trainer.getByRole("dialog");
+  await dialog.getByLabel("Titel").fill("E2E Kalender");
+  await dialog.getByRole("button", { name: "Zum nächsten Monat" }).click(); // a date that is surely in the future
+  await dialog.getByRole("grid").getByRole("button", { name: /\b15\./ }).first().click();
+  const due = await dialog.locator('input[name="dueDate"]').inputValue();
+  await dialog.getByRole("group", { name: "Fällig am" }).getByText(/15\. /).waitFor(); // the picked day is spelled out
+  assert.match(due, /^\d{4}-\d{2}-15$/);
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  await trainer.waitForURL(/\/trainer\/plaene\/[^/]+$/);
+  await trainer.getByText(new Date(`${due}T12:00:00Z`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^\d+\. /, "15. ")).first().waitFor();
+  await trainer.getByRole("button", { name: "Löschen" }).click();
+  await trainer.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
+  await trainer.waitForURL("**/trainer/plaene");
+  console.log(`ok  plan created with calendar date ${due}, then deleted`);
+  await trainer.close();
+
   // phone: profile, theme and sign-out are plain rows in the menu sheet
   const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
   watch(phone, "phone");
