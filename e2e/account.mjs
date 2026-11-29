@@ -38,6 +38,7 @@ try {
   await name.fill("Ella Test");
   await page.getByRole("button", { name: "Speichern" }).click();
   await page.getByText("Gespeichert.").waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Speichern", "focus not back on the button after saving");
   await page.getByRole("button", { name: "Konto von Ella Test" }).waitFor();
   await name.pressSequentially("x");
   await page.getByText("Gespeichert.").waitFor({ state: "hidden" });
@@ -56,6 +57,9 @@ try {
   await page.getByText("Das aktuelle Passwort stimmt nicht.").waitFor();
   const current = page.getByLabel("Aktuelles Passwort");
   assert.equal(await current.getAttribute("aria-invalid"), "true", "wrong field not marked");
+  // the message sits under its field (before the next label), not under the button
+  assert.ok(await current.evaluate((el) => { const alert = document.querySelector('[role="alert"]'); return !!alert && (el.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(alert.compareDocumentPosition(document.getElementById("newPassword")) & Node.DOCUMENT_POSITION_FOLLOWING); }), "error not under its field");
+  assert.ok((await current.getAttribute("aria-describedby"))?.length, "error not linked to field");
   assert.ok(await current.evaluate((el) => el === document.activeElement), "wrong field not focused");
   await current.pressSequentially("x");
   await page.getByText("Das aktuelle Passwort stimmt nicht.").waitFor({ state: "hidden" });
@@ -73,12 +77,19 @@ try {
   await page.getByText("Dein Passwort ist geändert.").waitFor();
   console.log("ok  password: wrong one marked at its field, change keeps this device, signs out the other");
 
+  await page.getByRole("link", { name: "Vergessen?" }).click();
+  await page.waitForURL("**/passwort-vergessen**");
+  await page.waitForFunction(() => (document.getElementById("email"))?.value === "ella@example.com");
+  await page.getByRole("link", { name: "Zurück zum Profil" }).click();
+  await page.waitForURL("**/profil");
+  console.log("ok  forgot link: email filled in, way back to Profil");
+
   await page.getByRole("button", { name: "Konto von Ella" }).click();
   await page.getByRole("menuitemradio", { name: "Dunkel" }).click();
   await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
   await page.getByRole("menuitemradio", { name: "Hell" }).click();
   await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
-  await page.getByRole("menuitemradio", { name: "Wie das Gerät" }).click();
+  await page.getByRole("menuitemradio", { name: "Auto" }).click();
   console.log("ok  theme icons");
   await page.getByRole("menuitem", { name: "Abmelden" }).click();
   await page.waitForURL("**/anmelden");
@@ -107,8 +118,8 @@ try {
   await phone.getByRole("button", { name: "Menü öffnen" }).click();
   await phone.getByRole("radio", { name: "Dunkel" }).click();
   await phone.waitForFunction(() => document.documentElement.classList.contains("dark"));
-  await phone.getByRole("radio", { name: "Wie das Gerät" }).click();
-  await phone.getByRole("link", { name: "Profil" }).click();
+  await phone.getByRole("radio", { name: "Auto" }).click();
+  await phone.getByRole("link", { name: /Ella\s*Profil/ }).click();
   await phone.waitForURL("**/profil");
   await phone.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "horizontal scroll on phone");

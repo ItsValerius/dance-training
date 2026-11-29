@@ -10,9 +10,9 @@ import { Avatar } from "@/components/avatar";
 import { authClient } from "@/lib/auth-client";
 
 const themes = [
-  { value: "system", label: "Auto", hint: "Wie das Gerät", icon: SunMoon },
-  { value: "light", label: "Hell", hint: "Hell", icon: Sun },
-  { value: "dark", label: "Dunkel", hint: "Dunkel", icon: Moon },
+  { value: "system", label: "Auto", hint: "Wie das Gerät eingestellt ist", icon: SunMoon },
+  { value: "light", label: "Hell", icon: Sun },
+  { value: "dark", label: "Dunkel", icon: Moon },
 ];
 
 async function signOut() {
@@ -34,14 +34,14 @@ export function AccountMenu({ name, className, nameClassName }: { name: string; 
   const onProfile = usePathname() === "/profil";
   return (
     <Menu.Root>
-      <Menu.Trigger aria-label={`Konto von ${name}`} className={cn("flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground hover:text-foreground", className)}>
+      <Menu.Trigger aria-label={`Konto von ${name}`} className={cn("flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full font-semibold text-muted-foreground hover:text-foreground", className)}>
         <Avatar name={name} />
         <span className={cn("truncate", nameClassName)}>{name}</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="end" className="isolate z-50">
           <Menu.Popup className="w-56 origin-(--transform-origin) rounded-xl border bg-popover p-1 text-popover-foreground shadow-[0_2px_6px_hsl(var(--shadow-color)/0.08),0_12px_32px_-8px_hsl(var(--shadow-color)/0.24)] duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
-            <Menu.LinkItem render={<Link href="/profil" />} closeOnClick aria-current={onProfile ? "page" : undefined} className={cn(item, onProfile && "font-semibold text-secondary-foreground")}>
+            <Menu.LinkItem render={<Link href="/profil" />} closeOnClick aria-current={onProfile ? "page" : undefined} className={cn(item, onProfile && "bg-secondary font-semibold text-secondary-foreground")}>
               <UserRound aria-hidden />
               Profil
             </Menu.LinkItem>
@@ -52,7 +52,7 @@ export function AccountMenu({ name, className, nameClassName }: { name: string; 
                   <Menu.RadioItem
                     key={t.value}
                     value={t.value}
-                    aria-label={t.hint}
+                    title={t.hint}
                     className={cn(option, "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-checked:bg-primary/12 data-checked:text-primary data-checked:ring-1 data-checked:ring-primary/30")}
                   >
                     <t.icon aria-hidden />
@@ -80,13 +80,12 @@ export function AccountSheet({ name }: { name: string }) {
   const onProfile = usePathname() === "/profil";
   return (
     <div className="grid w-full gap-1">
-      <p className="flex min-h-12 items-center gap-3 px-4 font-semibold">
+      <Link href="/profil" aria-current={onProfile ? "page" : undefined} className={cn(row, "min-h-14", onProfile ? "bg-secondary text-secondary-foreground" : "hover:bg-muted")}>
         <Avatar name={name} />
-        <span className="truncate">{name}</span>
-      </p>
-      <Link href="/profil" aria-current={onProfile ? "page" : undefined} className={cn(row, onProfile ? "bg-secondary text-secondary-foreground" : "hover:bg-muted")}>
-        <UserRound aria-hidden />
-        Profil
+        <span className="grid min-w-0">
+          <span className="truncate">{name}</span>
+          <span className="text-sm font-normal text-muted-foreground">Profil</span>
+        </span>
       </Link>
       <div role="radiogroup" aria-labelledby="sheet-theme" className="py-1">
         <p id="sheet-theme" className={cn(groupLabel, "px-4")}>Design</p>
@@ -99,7 +98,7 @@ export function AccountSheet({ name }: { name: string }) {
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                aria-label={t.hint}
+                title={t.hint}
                 onClick={() => setTheme(t.value)}
                 className={cn(option, "cursor-pointer hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring", checked && optionChecked)}
               >
