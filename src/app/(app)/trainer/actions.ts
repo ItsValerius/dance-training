@@ -10,13 +10,14 @@ import { assignment, category, exercise, exerciseCategory, group, groupMember, i
 import { requireTrainer } from "@/lib/auth";
 import { nextFreeSlug, slugify } from "@/lib/slug";
 import { youtubeId } from "@/lib/youtube";
+import { describe } from "@/lib/log-safety";
 import { appUrl, sendMail } from "@/lib/mail";
 import { hashToken, newToken } from "@/lib/tokens";
 
 const ok = (): ActionResult => ({ ok: Date.now() });
 const fail = (e: z.ZodError): ActionResult => ({ error: e.issues.map((i) => i.message).join(", ") });
 // better-auth/DB errors are English-only; log the detail, show a German message
-const errorMessage = (e: unknown) => (console.error(e), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
+const errorMessage = (e: unknown) => (console.error(describe(e)), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
 
 const exerciseSchema = z.object({
   title: z.string().trim().min(1, "Titel fehlt").max(200),
@@ -207,7 +208,7 @@ export async function inviteStudent(_: ActionResult, data: FormData): Promise<Ac
       `Hallo,\n\n${me.name} lädt dich zu Tanztraining ein. Dort findest du die Übungsvideos aus dem Training.\n\nÜber diesen Link legst du dein Konto an (${INVITE_DAYS} Tage gültig):\n${appUrl(`/einladung/${token}`)}\n\nWenn du ein Kind anmeldest: Leg das Konto mit dem Namen des Kindes an.`,
     );
   } catch (e) {
-    console.error(e);
+    console.error(describe(e));
     await db.delete(invitation).where(eq(invitation.tokenHash, hashToken(token)));
     return { error: "Die E-Mail konnte nicht verschickt werden. Prüf die Adresse oder versuch es später noch einmal." };
   }

@@ -10,11 +10,12 @@ import { db } from "@/db";
 import { completion, invitation, user } from "@/db/schema";
 import { auth, requireUser } from "@/lib/auth";
 import { isAssigned } from "@/lib/queries";
+import { describe } from "@/lib/log-safety";
 import { appUrl, sendMail } from "@/lib/mail";
 import { hashToken } from "@/lib/tokens";
 
 const ok = (): ActionResult => ({ ok: Date.now() });
-const errorMessage = (e: unknown) => (console.error(e), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
+const errorMessage = (e: unknown) => (console.error(describe(e)), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
 
 /** Student checks an exercise of a plan off (or un-checks it). Only current plans assigned to them. */
 export async function setDone(planId: string, exerciseId: string, done: boolean): Promise<{ ok: boolean }> {
@@ -24,7 +25,7 @@ export async function setDone(planId: string, exerciseId: string, done: boolean)
     if (done) await db.insert(completion).values({ userId: me.id, planId, exerciseId }).onConflictDoNothing();
     else await db.delete(completion).where(and(eq(completion.userId, me.id), eq(completion.planId, planId), eq(completion.exerciseId, exerciseId)));
   } catch (e) {
-    console.error(e);
+    console.error(describe(e));
     return { ok: false };
   }
   revalidatePath("/");
@@ -60,7 +61,7 @@ export async function acceptInvite(token: string, _: ActionResult, data: FormDat
       body: { name, password, email },
     });
   } catch (e) {
-    console.error(e);
+    console.error(describe(e));
     await db.update(invitation).set({ usedAt: null }).where(eq(invitation.id, invite.id));
     return { error: "Etwas ist schiefgelaufen. Bitte versuch es noch einmal." };
   }
@@ -71,12 +72,12 @@ export async function acceptInvite(token: string, _: ActionResult, data: FormDat
       `Hallo ${name},\n\ndein Konto ist fertig. Du meldest dich mit dieser E-Mail-Adresse an.\n\nAnmelden: ${appUrl("/anmelden")}\n\nPasswort vergessen? Auf der Anmeldeseite kannst du dir einen Link an diese Adresse schicken lassen.`,
     );
   } catch (e) {
-    console.error(e); // the account exists; a missing welcome mail must not block sign-in
+    console.error(describe(e)); // the account exists; a missing welcome mail must not block sign-in
   }
   try {
     await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
   } catch (e) {
-    console.error(e);
+    console.error(describe(e));
     redirect("/anmelden"); // account exists; let them sign in by hand
   }
   redirect("/?willkommen=1");
@@ -95,7 +96,7 @@ export async function requestReset(_: ActionResult, data: FormData): Promise<Act
     try {
       await auth.api.requestPasswordReset({ body: { email, redirectTo: "/passwort-neu" } });
     } catch (e) {
-      console.error(e);
+      console.error(describe(e));
     }
   }
   return ok();
