@@ -84,7 +84,7 @@ function Calendar({
         caption_label: cn(
           "font-bold select-none",
           captionLayout === "label"
-            ? "text-sm"
+            ? "text-base"
             : "flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground",
           defaultClassNames.caption_label
         ),
@@ -129,7 +129,8 @@ function Calendar({
           defaultClassNames.outside
         ),
         disabled: cn(
-          "text-muted-foreground opacity-50",
+          // the button fades itself when disabled; a second opacity here made past days unreadable
+          "text-muted-foreground",
           defaultClassNames.disabled
         ),
         hidden: cn("invisible", defaultClassNames.hidden),

@@ -17,7 +17,10 @@ export function DuplicatePlan({ plan }: { plan: { id: string; title: string; due
       <DialogContent>
         <DialogHeader>
           <DialogTitle>„{plan.title}“ duplizieren</DialogTitle>
-          <DialogDescription>Mit Übungen und Zuweisungen, ohne Fortschritt.</DialogDescription>
+          <DialogDescription>
+            Mit Übungen und Zuweisungen, ohne Fortschritt. Das Original ist fällig am{" "}
+            {new Date(`${plan.dueDate}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long" })}.
+          </DialogDescription>
         </DialogHeader>
         <ActionForm action={duplicatePlan.bind(null, plan.id)} className="grid gap-3">
           <PlanFields id={`copy-${plan.id}`} defaults={{ title: plan.title }} copyOf={plan.dueDate} />

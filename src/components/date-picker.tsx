@@ -12,6 +12,8 @@ const toDate = (s: string) => {
   return new Date(y, m - 1, d);
 };
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const relative = (days: number) =>
+  days === 0 ? "heute" : days === 1 ? "morgen" : days === -1 ? "gestern" : days > 0 ? `in ${days} Tagen` : `vor ${-days} Tagen`;
 const today = () => {
   const n = new Date();
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
@@ -21,10 +23,24 @@ const today = () => {
  * Always-open calendar in the app's look instead of the browser's date input (which differs per OS). Picking the
  * date is the main job of the dialogs that use it, so it isn't hidden behind a field. Posts `name` as YYYY-MM-DD;
  * `labelledBy` is the id of the visible label. Without `defaultValue` (a new plan) it starts `defaultInDays` after
- * `from` (a copied plan's due date) or after today, never in the past; past days can't be picked then: a plan due in
- * the past would be expired the moment it is created.
+ * `from` (a copied plan's due date) or after today, never in the past. Past days need `allowPast` (editing): a plan
+ * due in the past is expired at once, so new plans can't pick them and an edit says so.
  */
-export function DatePicker({ name, labelledBy, defaultValue, defaultInDays, from }: { name: string; labelledBy: string; defaultValue?: string; defaultInDays?: number; from?: string }) {
+export function DatePicker({
+  name,
+  labelledBy,
+  defaultValue,
+  defaultInDays,
+  from,
+  allowPast = false,
+}: {
+  name: string;
+  labelledBy: string;
+  defaultValue?: string;
+  defaultInDays?: number;
+  from?: string;
+  allowPast?: boolean;
+}) {
   const [value, setValue] = useState(() => {
     if (defaultValue || defaultInDays === undefined) return defaultValue ?? "";
     const after = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + defaultInDays);
@@ -36,6 +52,7 @@ export function DatePicker({ name, labelledBy, defaultValue, defaultInDays, from
   const card = useRef<HTMLDivElement>(null);
   const fieldError = useFieldError(name);
   const selected = value ? toDate(value) : undefined;
+  const days = selected ? Math.round((selected.getTime() - today().getTime()) / 86_400_000) : 0;
 
   // the action blamed the date: put focus on a day, so the keyboard and screen reader land where the problem is
   useEffect(() => {
@@ -50,7 +67,9 @@ export function DatePicker({ name, labelledBy, defaultValue, defaultInDays, from
       <input ref={hidden} type="hidden" name={name} value={value} />
       <p aria-live="polite" className={value ? "font-semibold" : "text-muted-foreground"}>
         {selected ? selected.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Wähle einen Tag."}
+        {selected && <span className="font-normal text-muted-foreground"> · {relative(days)}</span>}
       </p>
+      {days < 0 && <p className="text-sm text-muted-foreground">Liegt in der Vergangenheit: der Plan ist dann sofort abgelaufen.</p>}
       {/* above the calendar: below it the sticky dialog footer would cover it on a phone */}
       {fieldError && <p id={fieldError.errorId} role="alert" className="text-sm text-destructive">{fieldError.error}</p>}
       <div ref={card} className={cn("rounded-xl border bg-card", fieldError && "border-destructive ring-3 ring-destructive/20")}>
@@ -59,7 +78,11 @@ export function DatePicker({ name, labelledBy, defaultValue, defaultInDays, from
           locale={de}
           selected={selected}
           defaultMonth={selected}
-          disabled={defaultValue ? undefined : { before: today() }}
+          disabled={allowPast ? undefined : { before: today() }}
+          // no paging into months where every day is disabled
+          startMonth={allowPast ? undefined : today()}
+          // always 6 rows: a 5-row month made the centred dialog shrink and the arrows jump under the pointer
+          fixedWeeks
           onSelect={(d) => {
             if (!d) return; // a second tap on the selected day keeps it; the field is required
             setValue(toIso(d));

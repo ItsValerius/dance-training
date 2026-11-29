@@ -11,11 +11,19 @@ export function PlanFields({ id = "plan", defaults, copyOf }: { id?: string; def
     <>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-title`}>Titel</Label>
-        <Input id={`${id}-title`} name="title" required maxLength={200} defaultValue={defaults?.title} />
+        <Input
+          id={`${id}-title`}
+          name="title"
+          required
+          maxLength={200}
+          defaultValue={defaults?.title}
+          // a copy usually gets a new name ("Woche 4"): select the old one so typing replaces it
+          onFocus={copyOf ? (e) => e.currentTarget.select() : undefined}
+        />
       </div>
       <div className="grid gap-1.5">
         <Label id={`${id}-due`}>Fällig am</Label>
-        <DatePicker name="dueDate" labelledBy={`${id}-due`} defaultValue={defaults?.dueDate} defaultInDays={7} from={copyOf} />
+        <DatePicker name="dueDate" labelledBy={`${id}-due`} defaultValue={defaults?.dueDate} defaultInDays={7} from={copyOf} allowPast={!!defaults?.dueDate} />
       </div>
     </>
   );
