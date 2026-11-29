@@ -92,11 +92,13 @@ const planSchema = z.object({
   dueDate: z.iso.date("Fälligkeitsdatum fehlt"),
 });
 const parsePlan = (data: FormData) => planSchema.safeParse({ title: data.get("title"), dueDate: data.get("dueDate") });
+// a missing date is shown at the calendar (PlanFields), not under the buttons where a phone can't see it
+const failPlan = (e: z.ZodError): ActionResult => ({ ...fail(e), field: e.issues.some((i) => i.path[0] === "dueDate") ? "dueDate" : undefined });
 
 export async function createPlan(_: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await requireTrainer();
   const parsed = parsePlan(data);
-  if (!parsed.success) return fail(parsed.error);
+  if (!parsed.success) return failPlan(parsed.error);
   const [plan] = await db.insert(trainingPlan).values({ ...parsed.data, createdById: me.id }).returning();
   redirect(`/trainer/plaene/${plan.id}`);
 }
@@ -104,7 +106,7 @@ export async function createPlan(_: ActionResult, data: FormData): Promise<Actio
 export async function updatePlan(id: string, _: ActionResult, data: FormData): Promise<ActionResult> {
   await requireTrainer();
   const parsed = parsePlan(data);
-  if (!parsed.success) return fail(parsed.error);
+  if (!parsed.success) return failPlan(parsed.error);
   await db.update(trainingPlan).set(parsed.data).where(eq(trainingPlan.id, id));
   revalidatePath(`/trainer/plaene/${id}`);
   return ok();
@@ -120,7 +122,7 @@ export async function deletePlan(id: string) {
 export async function duplicatePlan(id: string, _: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await requireTrainer();
   const parsed = parsePlan(data);
-  if (!parsed.success) return fail(parsed.error);
+  if (!parsed.success) return failPlan(parsed.error);
   let newId: string;
   try {
     newId = await db.transaction(async (tx) => {

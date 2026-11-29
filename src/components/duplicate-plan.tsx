@@ -2,7 +2,7 @@
 
 import { Copy } from "lucide-react";
 import { duplicatePlan } from "@/app/(app)/trainer/actions";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PlanFields } from "@/components/plan-fields";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export function DuplicatePlan({ plan }: { plan: { id: string; title: string } })
           <PlanFields id={`copy-${plan.id}`} defaults={{ title: plan.title }} />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>Abbrechen</DialogClose>
-            <Button type="submit">Kopie anlegen</Button>
+            <SubmitButton>Kopie anlegen</SubmitButton>
           </DialogFooter>
         </ActionForm>
       </DialogContent>

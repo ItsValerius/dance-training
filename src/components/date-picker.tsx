@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { de } from "react-day-picker/locale";
+import { cn } from "cn";
+import { useFieldError } from "@/components/action-form";
 import { Calendar } from "@/components/ui/calendar";
 
 // The form posts and the DB stores "YYYY-MM-DD"; the calendar works with local Dates at midnight.
@@ -10,29 +12,58 @@ const toDate = (s: string) => {
   return new Date(y, m - 1, d);
 };
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+};
 
 /**
  * Always-open calendar in the app's look instead of the browser's date input (which differs per OS). Picking the
  * date is the main job of the dialogs that use it, so it isn't hidden behind a field. Posts `name` as YYYY-MM-DD;
- * `labelledBy` is the id of the visible label.
+ * `labelledBy` is the id of the visible label. Without `defaultValue` (a new plan) it starts `defaultInDays` from
+ * today and past days can't be picked: a plan due in the past would be expired the moment it is created.
  */
-export function DatePicker({ name, labelledBy, defaultValue }: { name: string; labelledBy: string; defaultValue?: string }) {
-  const [value, setValue] = useState(defaultValue ?? "");
+export function DatePicker({ name, labelledBy, defaultValue, defaultInDays }: { name: string; labelledBy: string; defaultValue?: string; defaultInDays?: number }) {
+  const [value, setValue] = useState(() => {
+    if (defaultValue || defaultInDays === undefined) return defaultValue ?? "";
+    const d = today();
+    d.setDate(d.getDate() + defaultInDays);
+    return toIso(d);
+  });
+  const hidden = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const fieldError = useFieldError(name);
   const selected = value ? toDate(value) : undefined;
 
+  // the action blamed the date: put focus on a day, so the keyboard and screen reader land where the problem is
+  useEffect(() => {
+    if (!fieldError) return;
+    // one selector at a time: a comma list would return whichever matches first in the document, not the first listed
+    const pick = (s: string) => card.current?.querySelector<HTMLElement>(s);
+    (pick("[data-selected-single=true]") ?? pick(".rdp-today button:not(:disabled)") ?? pick("td:not([data-disabled]) button"))?.focus();
+  }, [fieldError]);
+
   return (
-    <div role="group" aria-labelledby={labelledBy} className="grid gap-2">
-      <input type="hidden" name={name} value={value} />
+    <div role="group" aria-labelledby={labelledBy} aria-describedby={fieldError?.errorId} className="grid gap-2">
+      <input ref={hidden} type="hidden" name={name} value={value} />
       <p aria-live="polite" className={value ? "font-semibold" : "text-muted-foreground"}>
         {selected ? selected.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Wähle einen Tag."}
       </p>
-      <div className="rounded-xl border bg-card">
+      {/* above the calendar: below it the sticky dialog footer would cover it on a phone */}
+      {fieldError && <p id={fieldError.errorId} role="alert" className="text-sm text-destructive">{fieldError.error}</p>}
+      <div ref={card} className={cn("rounded-xl border bg-card", fieldError && "border-destructive ring-3 ring-destructive/20")}>
         <Calendar
           mode="single"
           locale={de}
           selected={selected}
           defaultMonth={selected}
-          onSelect={(d) => d && setValue(toIso(d))} // a second tap on the selected day keeps it; the field is required
+          disabled={defaultValue ? undefined : { before: today() }}
+          onSelect={(d) => {
+            if (!d) return; // a second tap on the selected day keeps it; the field is required
+            setValue(toIso(d));
+            // a picked day counts as an edit, so ActionForm drops a stale "Fälligkeitsdatum fehlt"
+            hidden.current?.dispatchEvent(new Event("input", { bubbles: true }));
+          }}
           // as wide as the fields above: days stretch sideways but stay 44px tall (shadcn's are 28px squares)
           classNames={{ root: "w-full" }}
           className="bg-transparent [--cell-size:--spacing(11)] max-sm:p-0 [&_td]:aspect-auto [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size) [&_td_button]:min-w-0"

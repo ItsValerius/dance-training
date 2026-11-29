@@ -119,6 +119,22 @@ try {
   await trainer.getByRole("button", { name: /Neuer Plan/ }).first().click();
   const dialog = trainer.getByRole("dialog");
   await dialog.getByLabel("Titel").fill("E2E Kalender");
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  const dueInput = dialog.locator('input[name="dueDate"]');
+  assert.equal(await dueInput.inputValue(), inDays(7), "new plan should default to today + 7");
+  // keyboard: arrow keys move between days (they lost focus before), Enter picks
+  await dialog.locator("[data-selected-single=true]").focus();
+  await trainer.keyboard.press("ArrowRight");
+  await trainer.keyboard.press("Enter");
+  assert.equal(await dueInput.inputValue(), inDays(8), "arrow right + Enter should pick the next day");
+  // no past due dates for a new plan (the calendar opens on the month of the default date)
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  if (new Date(inDays(8)).getMonth() !== new Date().getMonth()) await dialog.getByRole("button", { name: "Zum vorherigen Monat" }).click();
+  if (yesterday.getMonth() === new Date().getMonth()) {
+    const label = yesterday.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    assert.ok(await dialog.getByRole("button", { name: label }).isDisabled(), "yesterday must not be pickable");
+  }
   await dialog.getByRole("button", { name: "Zum nächsten Monat" }).click(); // a date that is surely in the future
   await dialog.getByRole("grid").getByRole("button", { name: /\b15\./ }).first().click();
   const due = await dialog.locator('input[name="dueDate"]').inputValue();
@@ -130,7 +146,7 @@ try {
   await trainer.getByRole("button", { name: "Löschen" }).click();
   await trainer.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
   await trainer.waitForURL("**/trainer/plaene");
-  console.log(`ok  plan created with calendar date ${due}, then deleted`);
+  console.log(`ok  plan: defaults to +7 days, keyboard picks, no past days, created with ${due}, deleted`);
   await trainer.close();
 
   // phone: profile, theme and sign-out are plain rows in the menu sheet

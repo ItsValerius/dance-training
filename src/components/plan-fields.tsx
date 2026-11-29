@@ -12,7 +12,7 @@ export function PlanFields({ id = "plan", defaults }: { id?: string; defaults?: 
       </div>
       <div className="grid gap-1.5">
         <Label id={`${id}-due`}>Fällig am</Label>
-        <DatePicker name="dueDate" labelledBy={`${id}-due`} defaultValue={defaults?.dueDate} />
+        <DatePicker name="dueDate" labelledBy={`${id}-due`} defaultValue={defaults?.dueDate} defaultInDays={7} />
       </div>
     </>
   );

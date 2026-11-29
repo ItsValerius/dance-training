@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "cn";
-import { ActionForm, type ActionResult } from "@/components/action-form";
+import { ActionForm, type ActionResult, SubmitButton } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -47,7 +47,7 @@ export function CreateDialog({
           {children}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>Abbrechen</DialogClose>
-            <Button type="submit">{submitLabel}</Button>
+            <SubmitButton>{submitLabel}</SubmitButton>
           </DialogFooter>
         </ActionForm>
       </DialogContent>

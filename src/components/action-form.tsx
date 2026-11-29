@@ -84,11 +84,16 @@ export function ActionForm({
   );
 }
 
+/** The form's error and its element id, when the action blamed the input named `name`. */
+export function useFieldError(name: string) {
+  const { error, field, errorId } = use(FormState);
+  return error && field === name ? { error, errorId } : null;
+}
+
 /** The form's error, shown right under the input named `name` when the action blamed that field. */
 export function FieldError({ name }: { name: string }) {
-  const { error, field, errorId } = use(FormState);
-  if (!error || field !== name) return null;
-  return <p id={errorId} role="alert" className="text-sm text-destructive">{error}</p>;
+  const e = useFieldError(name);
+  return e && <p id={e.errorId} role="alert" className="text-sm text-destructive">{e.error}</p>;
 }
 
 /** Submit button that says `pendingLabel` while the form's action runs. */
