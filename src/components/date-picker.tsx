@@ -20,6 +20,17 @@ const today = () => {
 };
 
 /**
+ * Default due date (YYYY-MM-DD) for a new plan: `days` after `from` (a copied plan's due date), or after `now` when
+ * there is no `from` or that day is already over, so a copy of an old plan isn't expired on creation.
+ */
+export function defaultDue(days: number, now: Date, from?: string) {
+  const after = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const next = from ? after(toDate(from)) : null;
+  return toIso(next && next >= start ? next : after(start));
+}
+
+/**
  * Always-open calendar in the app's look instead of the browser's date input (which differs per OS). Picking the
  * date is the main job of the dialogs that use it, so it isn't hidden behind a field. Posts `name` as YYYY-MM-DD;
  * `labelledBy` is the id of the visible label. Without `defaultValue` (a new plan) it starts `defaultInDays` after
@@ -41,13 +52,7 @@ export function DatePicker({
   from?: string;
   allowPast?: boolean;
 }) {
-  const [value, setValue] = useState(() => {
-    if (defaultValue || defaultInDays === undefined) return defaultValue ?? "";
-    const after = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + defaultInDays);
-    const next = from ? after(toDate(from)) : null;
-    // a week after an old plan would already be over: then a week from today
-    return toIso(next && next >= today() ? next : after(today()));
-  });
+  const [value, setValue] = useState(() => (defaultValue || defaultInDays === undefined ? (defaultValue ?? "") : defaultDue(defaultInDays, new Date(), from)));
   const hidden = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const fieldError = useFieldError(name);

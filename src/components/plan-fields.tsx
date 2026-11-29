@@ -17,8 +17,17 @@ export function PlanFields({ id = "plan", defaults, copyOf }: { id?: string; def
           required
           maxLength={200}
           defaultValue={defaults?.title}
-          // a copy usually gets a new name ("Woche 4"): select the old one so typing replaces it
-          onFocus={copyOf ? (e) => e.currentTarget.select() : undefined}
+          // a copy usually gets a new name ("Woche 4"): select the old one so typing replaces it. Only on the first
+          // focus: Chrome keeps a later select() through the click, so fixing a typo would replace the whole title
+          onFocus={
+            copyOf
+              ? (e) => {
+                  if (e.currentTarget.dataset.picked) return;
+                  e.currentTarget.dataset.picked = "1";
+                  e.currentTarget.select();
+                }
+              : undefined
+          }
         />
       </div>
       <div className="grid gap-1.5">
