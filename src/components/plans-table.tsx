@@ -46,7 +46,7 @@ const columns = helper.columns([
     filterFn: "includesString",
     cell: ({ row }) => (
       <span className="flex flex-wrap items-center gap-2">
-        <Link href={`/trainer/plaene/${row.original.id}`} className="font-semibold underline-offset-4 hover:underline">
+        <Link href={`/trainer/plaene/${row.original.id}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">
           {row.original.title}
         </Link>
         {row.original.expired && <Badge variant="outline" className="text-muted-foreground">abgelaufen</Badge>}

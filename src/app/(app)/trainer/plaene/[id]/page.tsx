@@ -76,7 +76,7 @@ export default async function PlanPage({ params }: PageProps<"/trainer/plaene/[i
           <ul className="surface divide-y overflow-hidden">
             {allExercises.filter((e) => chosen.has(e.id)).map((e) => (
               <li key={e.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2 pl-4">
-                <Link href={`/trainer/uebungen/${e.slug}`} className="font-semibold underline-offset-4 hover:underline">{e.title}</Link>
+                <Link href={`/trainer/uebungen/${e.slug}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">{e.title}</Link>
                 {cats.get(e.id)?.map((c) => <Badge key={c.id} variant="secondary">{c.name}</Badge>)}
                 <form action={removePlanExercise.bind(null, plan.id, e.id)} className="ml-auto">
                   <Button type="submit" variant="ghost" size="icon" aria-label={`${e.title} aus dem Plan entfernen`}>

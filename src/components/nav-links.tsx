@@ -42,7 +42,8 @@ export function NavLinks({ role, account }: { role: keyof typeof linksFor; accou
         <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Menü öffnen" className="-mr-2 md:hidden" />}>
           <Menu aria-hidden className="size-6" />
         </SheetTrigger>
-        <SheetContent side="right" className="w-72 p-4">
+        {/* clear the home indicator and, in landscape, the notch (viewport-fit=cover) */}
+        <SheetContent side="right" className="w-72 p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetHeader className="p-0 pt-1">
             <SheetTitle className="text-lg font-extrabold tracking-tight text-primary">Tanztraining</SheetTitle>
           </SheetHeader>

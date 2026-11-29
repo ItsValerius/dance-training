@@ -182,7 +182,7 @@ export function AssignPicker({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className={cn((r.out || total === 0) && "ml-auto")}
+                    className={cn("h-11 max-sm:w-11", (r.out || total === 0) && "ml-auto")}
                     aria-label={r.out ? `${r.name} wieder aufnehmen` : `${r.name} ausschließen`}
                     onClick={() => (r.out ? include(r.id) : exclude(r.id))}
                   >

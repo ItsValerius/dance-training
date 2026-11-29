@@ -86,7 +86,7 @@ export default async function ExercisePage({ params }: PageProps<"/trainer/uebun
               return (
                 <li key={p.id} className="space-y-1 px-4 py-3">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <Link href={`/trainer/plaene/${p.id}`} className="font-semibold underline-offset-4 hover:underline">{p.title}</Link>
+                    <Link href={`/trainer/plaene/${p.id}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">{p.title}</Link>
                     <span className="text-sm text-muted-foreground">{p.expired ? "abgelaufen" : `fällig ${formatDue(p.dueDate)}`}</span>
                     {p.people.length > 0 && (
                       <span className={n === p.people.length ? "ml-auto text-sm font-semibold text-success-ink" : "ml-auto text-sm text-muted-foreground"}>

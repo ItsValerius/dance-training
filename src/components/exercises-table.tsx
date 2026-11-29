@@ -16,7 +16,7 @@ const columns = helper.columns([
     filterFn: "includesString",
     cell: ({ row }) => (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={`/trainer/uebungen/${row.original.slug}`} className="font-semibold underline-offset-4 hover:underline">
+        <Link href={`/trainer/uebungen/${row.original.slug}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">
           {row.original.title}
         </Link>
         <span className="flex w-full items-center gap-2 text-sm text-muted-foreground sm:hidden">
