@@ -51,7 +51,8 @@ export function NavLinks({ role, account }: { role: keyof typeof linksFor; accou
               cn("flex min-h-12 items-center rounded-xl px-4 text-base font-semibold transition-colors", active ? "bg-secondary text-secondary-foreground" : "hover:bg-muted"),
             )}
           </nav>
-          <SheetFooter className="mt-auto flex-row items-center gap-1 border-t p-0 pt-3">{account}</SheetFooter>
+          {/* `account` comes from the server, so close the sheet here when its profile link is followed */}
+          <SheetFooter onClick={(e) => (e.target as Element).closest("a") && setOpen(false)} className="mt-auto flex-row items-center gap-1 border-t p-0 pt-3">{account}</SheetFooter>
         </SheetContent>
       </Sheet>
       <div className="flex gap-1 max-md:hidden">

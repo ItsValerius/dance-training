@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { changeOwnEmail } from "@/app/actions";
 import { getSession, isTrainer } from "@/lib/auth";
-import { EmailDialog } from "./email-dialog";
+import { Avatar } from "./avatar";
 import { ModeToggle } from "./mode-toggle";
 import { NavLinks } from "./nav-links";
 import { SignOutButton } from "./sign-out-button";
@@ -35,8 +34,10 @@ async function NavSession() {
           role={isTrainer(session.user) ? "trainer" : "student"}
           account={
             <>
-              <span className="mr-auto truncate font-semibold text-muted-foreground">{session.user.name}</span>
-              <EmailDialog action={changeOwnEmail} person={session.user} own />
+              <Link href="/profil" className="mr-auto flex min-h-11 min-w-0 items-center gap-2 font-semibold text-muted-foreground hover:text-foreground">
+                <Avatar name={session.user.name} image={session.user.image} />
+                <span className="truncate">{session.user.name}</span>
+              </Link>
               <ModeToggle />
               <SignOutButton />
             </>
@@ -45,8 +46,10 @@ async function NavSession() {
       </div>
       {/* on phones these live in the menu sheet */}
       <div className="ml-auto flex items-center gap-1 max-md:hidden">
-        <span className="mr-1 hidden max-w-40 truncate text-sm font-semibold text-muted-foreground lg:block">{session.user.name}</span>
-        <EmailDialog action={changeOwnEmail} person={session.user} own />
+        <Link href="/profil" aria-label="Profil" className="mr-1 flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-muted-foreground hover:text-foreground">
+          <Avatar name={session.user.name} image={session.user.image} />
+          <span className="hidden max-w-40 truncate lg:block">{session.user.name}</span>
+        </Link>
         <ModeToggle />
         <SignOutButton />
       </div>

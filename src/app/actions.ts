@@ -98,20 +98,68 @@ export async function requestReset(_: ActionResult, data: FormData): Promise<Act
   return { ok: Date.now() };
 }
 
+const ok = (): ActionResult => ({ ok: Date.now() });
+const errorMessage = (e: unknown) => (console.error(e), "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.");
+
+export async function updateName(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  const parsed = z.string().trim().min(1, "Name fehlt").max(100).safeParse(data.get("name"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  await db.update(user).set({ name: parsed.data, updatedAt: new Date() }).where(eq(user.id, me.id));
+  revalidatePath("/", "layout");
+  return ok();
+}
+
 export async function changeOwnEmail(_: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await requireUser();
   const parsed = z.email("Keine gültige E-Mail-Adresse").trim().toLowerCase().max(200).safeParse(data.get("email"));
-  if (!parsed.success) return { error: parsed.error.issues.map((i) => i.message).join(", ") };
-  try {
-    await auth.api.verifyPassword({ body: { password: String(data.get("password") ?? "") }, headers: await headers() });
-  } catch (e) {
-    // better-auth wants a recent login for this (default: within a day)
-    if ((e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return { error: "Bitte melde dich einmal neu an und versuch es dann noch einmal." };
-    return { error: "Das Passwort stimmt nicht." };
-  }
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const wrong = await wrongPassword(String(data.get("password") ?? ""));
+  if (wrong) return { error: wrong };
   const taken = await db.query.user.findFirst({ where: and(eq(user.email, parsed.data), ne(user.id, me.id)) });
   if (taken) return { error: "Diese E-Mail-Adresse hat schon ein anderes Konto" };
   await db.update(user).set({ email: parsed.data, updatedAt: new Date() }).where(eq(user.id, me.id));
   revalidatePath("/", "layout");
-  return { ok: Date.now() };
+  return ok();
+}
+
+/** German error message if `password` isn't the current user's password, else null. */
+async function wrongPassword(password: string) {
+  try {
+    await auth.api.verifyPassword({ body: { password }, headers: await headers() });
+    return null;
+  } catch (e) {
+    // better-auth wants a recent login for this (default: within a day)
+    if ((e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return "Bitte melde dich einmal neu an und versuch es dann noch einmal.";
+    return "Das Passwort stimmt nicht.";
+  }
+}
+
+export async function changeOwnPassword(_: ActionResult, data: FormData): Promise<ActionResult> {
+  await requireUser();
+  const newPassword = String(data.get("newPassword") ?? "");
+  if (newPassword.length < 8) return { error: "Das neue Passwort braucht mindestens 8 Zeichen." };
+  if (newPassword !== data.get("repeat")) return { error: "Die beiden neuen Passwörter sind nicht gleich." };
+  try {
+    // signs out every other device; this one gets a fresh session cookie
+    await auth.api.changePassword({ body: { currentPassword: String(data.get("currentPassword") ?? ""), newPassword, revokeOtherSessions: true }, headers: await headers() });
+  } catch (e) {
+    const code = (e as { body?: { code?: string } }).body?.code;
+    if (code === "INVALID_PASSWORD") return { error: "Das aktuelle Passwort stimmt nicht." };
+    if (code === "SESSION_NOT_FRESH") return { error: "Bitte melde dich einmal neu an und versuch es dann noch einmal." };
+    return { error: errorMessage(e) };
+  }
+  return ok();
+}
+
+// shortcut: the avatar is a small data URL in user.image (~10 KB, resized in the browser); move to Blob storage if it ever needs to be bigger
+const avatarSchema = z.union([z.literal(""), z.string().max(60_000, "Bild ist zu groß").regex(/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/, "Kein gültiges Bild")]);
+
+export async function setAvatar(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  const parsed = avatarSchema.safeParse(data.get("image") ?? "");
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  await db.update(user).set({ image: parsed.data || null, updatedAt: new Date() }).where(eq(user.id, me.id));
+  revalidatePath("/", "layout");
+  return ok();
 }

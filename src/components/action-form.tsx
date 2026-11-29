@@ -11,12 +11,15 @@ export function ActionForm({
   className,
   resetOnSuccess = true,
   onSuccess,
+  success,
 }: {
   action: (prev: ActionResult, data: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
   onSuccess?: () => void;
+  /** shown after a successful submit, for forms that stay on screen */
+  success?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const ref = useRef<HTMLFormElement>(null);
@@ -41,6 +44,7 @@ export function ActionForm({
     >
       <fieldset disabled={pending} className="contents">{children}</fieldset>
       {state?.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      {success && <p role="status" className="text-sm text-success-ink">{state?.ok && !pending ? success : ""}</p>}
     </form>
   );
 }
