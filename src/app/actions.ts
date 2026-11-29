@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, gt, isNull, ne } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -110,31 +110,6 @@ export async function updateName(_: ActionResult, data: FormData): Promise<Actio
   return ok();
 }
 
-export async function changeOwnEmail(_: ActionResult, data: FormData): Promise<ActionResult> {
-  const me = await requireUser();
-  const parsed = z.email("Keine gültige E-Mail-Adresse").trim().toLowerCase().max(200).safeParse(data.get("email"));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const wrong = await wrongPassword(String(data.get("password") ?? ""));
-  if (wrong) return { error: wrong };
-  const taken = await db.query.user.findFirst({ where: and(eq(user.email, parsed.data), ne(user.id, me.id)) });
-  if (taken) return { error: "Diese E-Mail-Adresse hat schon ein anderes Konto" };
-  await db.update(user).set({ email: parsed.data, updatedAt: new Date() }).where(eq(user.id, me.id));
-  revalidatePath("/", "layout");
-  return ok();
-}
-
-/** German error message if `password` isn't the current user's password, else null. */
-async function wrongPassword(password: string) {
-  try {
-    await auth.api.verifyPassword({ body: { password }, headers: await headers() });
-    return null;
-  } catch (e) {
-    // better-auth wants a recent login for this (default: within a day)
-    if ((e as { body?: { code?: string } }).body?.code === "SESSION_NOT_FRESH") return "Bitte melde dich einmal neu an und versuch es dann noch einmal.";
-    return "Das Passwort stimmt nicht.";
-  }
-}
-
 export async function changeOwnPassword(_: ActionResult, data: FormData): Promise<ActionResult> {
   await requireUser();
   const newPassword = String(data.get("newPassword") ?? "");
@@ -146,7 +121,6 @@ export async function changeOwnPassword(_: ActionResult, data: FormData): Promis
   } catch (e) {
     const code = (e as { body?: { code?: string } }).body?.code;
     if (code === "INVALID_PASSWORD") return { error: "Das aktuelle Passwort stimmt nicht." };
-    if (code === "SESSION_NOT_FRESH") return { error: "Bitte melde dich einmal neu an und versuch es dann noch einmal." };
     return { error: errorMessage(e) };
   }
   return ok();

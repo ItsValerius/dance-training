@@ -1,4 +1,4 @@
-import { changeOwnEmail, changeOwnPassword, updateName } from "@/app/actions";
+import { changeOwnPassword, updateName } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { PasswordInput } from "@/components/password-input";
@@ -25,24 +25,6 @@ export default async function ProfilePage() {
           <div className="grid gap-1.5">
             <Label htmlFor="name">Name</Label>
             <Input id="name" name="name" required maxLength={100} defaultValue={me.name} autoComplete="name" />
-          </div>
-          <Button type="submit" className="justify-self-start">Speichern</Button>
-        </ActionForm>
-      </section>
-
-      <section className="surface space-y-4 p-4 sm:p-6">
-        <div>
-          <h2 className="text-lg font-bold">E-Mail</h2>
-          <p className="text-sm text-muted-foreground">Damit meldest du dich an. Zur Sicherheit brauchen wir dein Passwort.</p>
-        </div>
-        <ActionForm action={changeOwnEmail} resetOnSuccess={false} success="Gespeichert. Ab jetzt meldest du dich mit der neuen Adresse an." className="grid gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="email">E-Mail</Label>
-            <Input id="email" name="email" type="email" required defaultValue={me.email} autoComplete="email" />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="emailPassword">Dein Passwort</Label>
-            <PasswordInput id="emailPassword" name="password" required autoComplete="current-password" />
           </div>
           <Button type="submit" className="justify-self-start">Speichern</Button>
         </ActionForm>
