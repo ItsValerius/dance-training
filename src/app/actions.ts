@@ -68,7 +68,7 @@ export async function acceptInvite(token: string, _: ActionResult, data: FormDat
   try {
     await sendMail(
       email,
-      "Willkommen bei Tanztraining",
+      "Willkommen auf der Tanztraining-Plattform",
       `Hallo ${name},\n\ndein Konto ist fertig. Du meldest dich mit dieser E-Mail-Adresse an.\n\nAnmelden: ${appUrl("/anmelden")}\n\nPasswort vergessen? Auf der Anmeldeseite kannst du dir einen Link an diese Adresse schicken lassen.`,
     );
   } catch (e) {

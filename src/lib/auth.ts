@@ -21,7 +21,7 @@ export const auth = betterAuth({
       await sendMail(
         user.email,
         "Tanztraining: neues Passwort",
-        `Hallo ${user.name},\n\nüber diesen Link kannst du ein neues Passwort für Tanztraining festlegen (1 Stunde gültig):\n${url}\n\nWenn du das nicht angefordert hast, kannst du diese Mail ignorieren.`,
+        `Hallo ${user.name},\n\nüber diesen Link kannst du ein neues Passwort für die Tanztraining-Plattform festlegen (1 Stunde gültig):\n${url}\n\nWenn du das nicht angefordert hast, kannst du diese Mail ignorieren.`,
       );
     },
   },
