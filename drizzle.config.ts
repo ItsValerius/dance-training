@@ -1,7 +1,8 @@
 import { defineConfig } from "drizzle-kit";
+import { dbCredentials } from "./src/db/credentials";
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
   dialect: "turso",
-  dbCredentials: { url: process.env.DATABASE_URL ?? "file:local.db", authToken: process.env.DATABASE_AUTH_TOKEN },
+  dbCredentials,
 });
