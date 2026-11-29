@@ -33,7 +33,7 @@ export default async function InvitePage({ params }: PageProps<"/einladung/[toke
   return (
     <AuthShell title="Konto anlegen" footer={<>Einladung für {invite.email}</>}>
       <p className="mb-5 text-pretty text-muted-foreground">
-        {invite.trainer ?? "Dein Trainer"} hat dich eingeladen. Hier findest du die Übungsvideos aus dem Training und hakst ab, was du geübt hast.
+        {invite.trainer ?? "Dein Trainer"} hat dich eingeladen. Hier findest du die Übungsvideos, die für dich ausgesucht wurden, und hakst ab, was du geübt hast.
       </p>
       <ActionForm action={acceptInvite.bind(null, token)} resetOnSuccess={false} className="grid gap-4">
         <div className="grid gap-2">
