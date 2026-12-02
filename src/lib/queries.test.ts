@@ -69,3 +69,21 @@ test("someone outside every target gets nothing", async () => {
 test("progress lists exactly the reached students", async () => {
   assert.deepEqual((await q.planProgress(ids.plan)).map((p) => p.id).sort(), [ids.direct, ids.kid].sort());
 });
+
+test("new exercises go to the plan's end, students see the trainer's order", async () => {
+  const { db } = await import("@/db");
+  const s = await import("@/db/schema");
+  // "Aufwärmen" sorts before "Dehnen" by title, so only the position puts it last
+  await db.insert(s.exercise).values([{ id: "e-2", title: "Aufwärmen", slug: "aufwaermen" }]);
+  await db.insert(s.planExercise).values({ planId: ids.plan, exerciseId: "e-2", position: q.nextPosition(ids.plan) });
+  assert.deepEqual((await q.planExercisesForStudent(ids.kid, ids.plan)).map((e) => e.id), [ids.ex, "e-2"]);
+});
+
+test("saving an order applies it, a stale or duplicated list changes nothing", async () => {
+  const order = async () => (await q.planExercisesForStudent(ids.kid, ids.plan)).map((e) => e.id);
+  assert.equal(await q.savePlanOrder(ids.plan, ["e-2", ids.ex]), true);
+  assert.deepEqual(await order(), ["e-2", ids.ex]);
+  assert.equal(await q.savePlanOrder(ids.plan, [ids.ex]), false); // missing one
+  assert.equal(await q.savePlanOrder(ids.plan, [ids.ex, ids.ex]), false); // duplicate
+  assert.deepEqual(await order(), ["e-2", ids.ex]);
+});

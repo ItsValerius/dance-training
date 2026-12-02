@@ -1,6 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { Pencil, X } from "lucide-react";
-import Link from "next/link";
+import { Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AssignPicker, type Target } from "@/components/assign-picker";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -8,13 +7,12 @@ import { AddExercisesDialog } from "@/components/add-exercises-dialog";
 import { CreateDialog } from "@/components/create-dialog";
 import { PlanFields } from "@/components/plan-fields";
 import { ProgressBar } from "@/components/progress-bar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { SortableExercises } from "@/components/sortable-exercises";
 import { db } from "@/db";
 import { assignment, exercise, group, groupMember, planExercise, trainingPlan } from "@/db/schema";
 import { requireTrainer } from "@/lib/auth";
-import { categoriesByExercise, categoryOptions, formatDue, planProgress, students } from "@/lib/queries";
-import { addPlanExercise, createExercise, deletePlan, removePlanExercise, setAssignments, updatePlan } from "../../actions";
+import { categoriesByExercise, categoryOptions, formatDue, planOrder, planProgress, students } from "@/lib/queries";
+import { addPlanExercise, createExercise, deletePlan, removePlanExercise, reorderPlanExercises, setAssignments, updatePlan } from "../../actions";
 
 export default async function PlanPage({ params }: PageProps<"/trainer/plaene/[id]">) {
   await requireTrainer();
@@ -27,7 +25,12 @@ export default async function PlanPage({ params }: PageProps<"/trainer/plaene/[i
     db.select({ userId: groupMember.userId, groupId: groupMember.groupId }).from(groupMember),
     db.select().from(assignment).where(eq(assignment.planId, id)),
     db.select({ id: exercise.id, slug: exercise.slug, title: exercise.title }).from(exercise).orderBy(asc(exercise.title)),
-    db.select({ id: planExercise.exerciseId }).from(planExercise).where(eq(planExercise.planId, id)),
+    db
+      .select({ id: exercise.id, slug: exercise.slug, title: exercise.title })
+      .from(planExercise)
+      .innerJoin(exercise, eq(exercise.id, planExercise.exerciseId))
+      .where(eq(planExercise.planId, id))
+      .orderBy(...planOrder),
     planProgress(id),
     categoriesByExercise(),
     categoryOptions(),
@@ -73,19 +76,11 @@ export default async function PlanPage({ params }: PageProps<"/trainer/plaene/[i
         {total === 0 ? (
           <p className="text-muted-foreground">Noch keine Übungen im Plan.</p>
         ) : (
-          <ul className="surface divide-y overflow-hidden">
-            {allExercises.filter((e) => chosen.has(e.id)).map((e) => (
-              <li key={e.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pr-2 pl-4">
-                <Link href={`/trainer/uebungen/${e.slug}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">{e.title}</Link>
-                {cats.get(e.id)?.map((c) => <Badge key={c.id} variant="secondary">{c.name}</Badge>)}
-                <form action={removePlanExercise.bind(null, plan.id, e.id)} className="ml-auto">
-                  <Button type="submit" variant="ghost" size="icon" aria-label={`${e.title} aus dem Plan entfernen`}>
-                    <X aria-hidden />
-                  </Button>
-                </form>
-              </li>
-            ))}
-          </ul>
+          <SortableExercises
+            items={inPlan.map((e) => ({ ...e, categories: cats.get(e.id) ?? [] }))}
+            reorder={reorderPlanExercises.bind(null, plan.id)}
+            remove={removePlanExercise.bind(null, plan.id)}
+          />
         )}
       </section>
 

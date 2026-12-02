@@ -1,0 +1,1 @@
+ALTER TABLE `plan_exercise` ADD `position` integer DEFAULT 0 NOT NULL;

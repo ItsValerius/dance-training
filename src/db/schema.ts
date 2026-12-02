@@ -67,6 +67,8 @@ export const planExercise = sqliteTable(
   {
     planId: text("plan_id").notNull().references(() => trainingPlan.id, { onDelete: "cascade" }),
     exerciseId: text("exercise_id").notNull().references(() => exercise.id, { onDelete: "cascade" }),
+    // order within the plan; ties (e.g. rows from before ordering existed) fall back to the title
+    position: integer("position").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.planId, t.exerciseId] }), index("plan_exercise_exercise_idx").on(t.exerciseId)],
 );

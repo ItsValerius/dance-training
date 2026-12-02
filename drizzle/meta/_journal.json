@@ -22,6 +22,13 @@
       "when": 1795983447657,
       "tag": "0002_busy_phil_sheldon",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796245157137,
+      "tag": "0003_fuzzy_shockwave",
+      "breakpoints": true
     }
   ]
 }

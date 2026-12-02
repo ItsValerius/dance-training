@@ -172,11 +172,8 @@
 ::view-transition-new(.morph) {
   animation: none;
 }
-/* stacking while moving: the checked-off exercise on top, then headings, then everything else */
+/* stacking while moving: the checked-off exercise on top of everything else */
 ::view-transition-group(.lift) {
-  z-index: 2;
-}
-::view-transition-group(.heading) {
   z-index: 1;
 }
 ::view-transition-old(root),

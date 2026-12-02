@@ -151,10 +151,40 @@ try {
   assert.equal(await trainer.getByRole("dialog").locator('input[name="dueDate"]').inputValue(), iso(weekLater), "copy should default to a week after the original");
   await trainer.keyboard.press("Escape");
   await trainer.goto(planUrl);
+  // exercise order: drag with the mouse, then back with the keyboard; each save must survive a reload
+  await trainer.getByRole("button", { name: "Übungen hinzufügen" }).click();
+  for (const name of ["Pirouetten-Grundlagen", "Tägliches Dehnen"]) await trainer.getByRole("dialog").getByText(name, { exact: true }).click();
+  await trainer.getByRole("button", { name: "2 Übungen hinzufügen" }).click();
+  await trainer.getByRole("dialog").waitFor({ state: "hidden" });
+  const titles = () => trainer.locator("main ul > li a").allTextContents();
+  const saved = () => trainer.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/trainer/plaene/"));
+  const before = await titles();
+  assert.deepEqual(before, ["Pirouetten-Grundlagen", "Tägliches Dehnen"], "added exercises go to the end, in title order");
+  const grip = await trainer.getByRole("button", { name: `${before[0]} verschieben` }).boundingBox();
+  const second = await trainer.locator("main ul > li").nth(1).boundingBox();
+  let save = saved();
+  await trainer.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await trainer.mouse.down();
+  await trainer.mouse.move(grip.x + 20, second.y + second.height * 0.8, { steps: 15 });
+  await trainer.mouse.up();
+  await save;
+  await trainer.reload();
+  assert.deepEqual(await titles(), [...before].reverse(), "mouse drag should save the new order");
+  save = saved();
+  await trainer.getByRole("button", { name: `${before[0]} verschieben` }).focus();
+  for (const key of ["Space", "ArrowUp", "Space"]) {
+    await trainer.keyboard.press(key);
+    await trainer.waitForTimeout(150); // dnd-kit animates each keyboard step
+  }
+  await save;
+  await trainer.reload();
+  assert.deepEqual(await titles(), before, "keyboard move should restore the order");
+  console.log("ok  plan exercises: mouse drag and keyboard move both saved");
   await trainer.getByRole("button", { name: "Löschen" }).click();
   await trainer.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click();
   await trainer.waitForURL("**/trainer/plaene");
   console.log(`ok  plan: defaults to +7 days, keyboard picks, no past days, created with ${due}, copy defaults to +7 from it, deleted`);
+
   await trainer.close();
 
   // phone: profile, theme and sign-out are plain rows in the menu sheet

@@ -13,6 +13,7 @@ import { youtubeId } from "@/lib/youtube";
 import { describe } from "@/lib/log-safety";
 import { appUrl, sendMail } from "@/lib/mail";
 import { hashToken, newToken } from "@/lib/tokens";
+import { nextPosition, savePlanOrder } from "@/lib/queries";
 
 const ok = (): ActionResult => ({ ok: Date.now() });
 const fail = (e: z.ZodError): ActionResult => ({ error: e.issues.map((i) => i.message).join(", ") });
@@ -54,7 +55,7 @@ export async function createExercise(_: ActionResult, data: FormData): Promise<A
   await db.transaction(async (tx) => {
     const [row] = await tx.insert(exercise).values({ ...fields, slug, createdById: me.id }).returning();
     if (categoryIds.length) await tx.insert(exerciseCategory).values(categoryIds.map((categoryId) => ({ exerciseId: row.id, categoryId })));
-    if (planIds.length) await tx.insert(planExercise).values(planIds.map((planId) => ({ planId, exerciseId: row.id })));
+    if (planIds.length) await tx.insert(planExercise).values(planIds.map((planId) => ({ planId, exerciseId: row.id, position: nextPosition(planId) })));
   });
   // created from a plan page: stay there, the dialog closes and the list refreshes
   if (data.get("stay")) {
@@ -129,7 +130,7 @@ export async function duplicatePlan(id: string, _: ActionResult, data: FormData)
       const [plan] = await tx.insert(trainingPlan).values({ ...parsed.data, createdById: me.id }).returning();
       const exercises = await tx.select().from(planExercise).where(eq(planExercise.planId, id));
       const targets = await tx.select().from(assignment).where(eq(assignment.planId, id));
-      if (exercises.length) await tx.insert(planExercise).values(exercises.map((e) => ({ planId: plan.id, exerciseId: e.exerciseId })));
+      if (exercises.length) await tx.insert(planExercise).values(exercises.map((e) => ({ planId: plan.id, exerciseId: e.exerciseId, position: e.position })));
       if (targets.length) await tx.insert(assignment).values(targets.map((a) => ({ planId: plan.id, userId: a.userId, groupId: a.groupId, excluded: a.excluded })));
       return plan.id;
     });
@@ -144,7 +145,7 @@ export async function addPlanExercise(planId: string, _: ActionResult, data: For
   const parsed = z.array(z.string().min(1)).min(1, "Übung wählen").safeParse(data.getAll("exerciseId"));
   if (!parsed.success) return fail(parsed.error);
   try {
-    await db.insert(planExercise).values(parsed.data.map((exerciseId) => ({ planId, exerciseId }))).onConflictDoNothing();
+    await db.insert(planExercise).values(parsed.data.map((exerciseId) => ({ planId, exerciseId, position: nextPosition(planId) }))).onConflictDoNothing();
   } catch (e) {
     return { error: errorMessage(e) };
   }
@@ -158,7 +159,7 @@ export async function addExerciseToPlans(exerciseId: string, slug: string, _: Ac
   const parsed = z.array(z.string().min(1)).min(1, "Plan wählen").safeParse(data.getAll("planIds"));
   if (!parsed.success) return fail(parsed.error);
   try {
-    await db.insert(planExercise).values(parsed.data.map((planId) => ({ planId, exerciseId }))).onConflictDoNothing();
+    await db.insert(planExercise).values(parsed.data.map((planId) => ({ planId, exerciseId, position: nextPosition(planId) }))).onConflictDoNothing();
   } catch (e) {
     return { error: errorMessage(e) };
   }
@@ -169,6 +170,14 @@ export async function addExerciseToPlans(exerciseId: string, slug: string, _: Ac
 export async function removePlanExercise(planId: string, exerciseId: string) {
   await requireTrainer();
   await db.delete(planExercise).where(and(eq(planExercise.planId, planId), eq(planExercise.exerciseId, exerciseId)));
+  revalidatePath(`/trainer/plaene/${planId}`);
+}
+
+/** Saves the plan's exercise order as dragged; `ids` must be exactly the plan's exercises. */
+export async function reorderPlanExercises(planId: string, ids: string[]) {
+  await requireTrainer();
+  const order = z.array(z.string().min(1)).parse(ids);
+  await savePlanOrder(planId, order);
   revalidatePath(`/trainer/plaene/${planId}`);
 }
 

@@ -46,9 +46,29 @@ export function planForStudent(userId: string, planId: string) {
     .get();
 }
 
+/** The trainer's order of a plan's exercises (needs `exercise` joined). */
+export const planOrder = [asc(planExercise.position), asc(exercise.title)];
+
+/** Position for an exercise appended to the plan's end. */
+export const nextPosition = (planId: string) =>
+  sql<number>`(select coalesce(max(${planExercise.position}), -1) + 1 from ${planExercise} where ${planExercise.planId} = ${planId})`;
+
+/** Sets the plan's exercise order; skipped (false) when `order` isn't exactly the plan's exercises, e.g. a stale list. */
+export function savePlanOrder(planId: string, order: string[]) {
+  return db.transaction(async (tx) => {
+    const current = await tx.select({ id: planExercise.exerciseId }).from(planExercise).where(eq(planExercise.planId, planId));
+    const wanted = new Set(order);
+    if (current.length !== order.length || current.length !== wanted.size || !current.every((r) => wanted.has(r.id))) return false;
+    // one statement, not one round trip per exercise (production is remote Turso)
+    const position = sql<number>`case ${planExercise.exerciseId} ${sql.join(order.map((id, i) => sql`when ${id} then ${i}`), sql` `)} end`;
+    await tx.update(planExercise).set({ position }).where(eq(planExercise.planId, planId));
+    return true;
+  });
+}
+
 const firstCategory = sql<string | null>`min(${category.name})`;
 
-/** A plan's exercises with the student's done state; `category` is the first of its categories (null if none). */
+/** A plan's exercises in the trainer's order with the student's done state; `category` is the first of its categories (null if none). */
 export function planExercisesForStudent(userId: string, planId: string) {
   return db
     .select({
@@ -66,7 +86,7 @@ export function planExercisesForStudent(userId: string, planId: string) {
     .leftJoin(completion, and(eq(completion.planId, planId), eq(completion.exerciseId, exercise.id), eq(completion.userId, userId)))
     .where(eq(planExercise.planId, planId))
     .groupBy(exercise.id)
-    .orderBy(sql`${firstCategory} is null`, firstCategory, asc(exercise.title));
+    .orderBy(...planOrder);
 }
 
 /** Done-count per plan for one student. */

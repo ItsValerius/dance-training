@@ -6,7 +6,7 @@ import { ProgressToast } from "@/components/progress-toast";
 import { formatDue, planExercisesForStudent } from "@/lib/queries";
 
 /**
- * One training plan as the student works through it: progress card, exercises by category, toast.
+ * One training plan as the student works through it: progress card, exercises in the trainer's order, toast.
  * `past`: the plan is over, so it is shown for reference without done buttons.
  * `alsoIn`: exercise id -> titles of the student's other current plans that hold the same exercise.
  */
@@ -22,17 +22,22 @@ export async function PlanView({
   alsoIn?: Record<string, string[]>;
 }) {
   const exercises = await planExercisesForStudent(userId, plan.id);
-  const groups = [...Map.groupBy(exercises, (e) => e.category ?? "Weitere Übungen")].map(([category, items]) => ({
-    category,
-    items: items.map((e) => ({ id: e.id, title: e.title, description: e.description, youtubeId: e.youtubeId, done: !!e.completedAt, alsoIn: alsoIn[e.id] ?? [] })),
+  const items = exercises.map((e) => ({
+    id: e.id,
+    title: e.title,
+    description: e.description,
+    category: e.category,
+    youtubeId: e.youtubeId,
+    done: !!e.completedAt,
+    alsoIn: alsoIn[e.id] ?? [],
   }));
   const done = exercises.filter((e) => e.completedAt).length;
   const open = exercises.length - done;
-  const next = groups.flatMap((g) => g.items).find((e) => !e.done);
+  const next = items.find((e) => !e.done);
 
   return (
     <>
-      {/* title and progress belong together; categories keep the wider rhythm below */}
+      {/* title and progress belong together; the exercises keep the wider rhythm below */}
       <div className="space-y-4">
         <div className="space-y-1">
           <h2 className="text-2xl font-extrabold tracking-tight text-balance">{plan.title}</h2>
@@ -68,7 +73,7 @@ export async function PlanView({
 
       </div>
 
-      <ExerciseList planId={plan.id} groups={groups} past={past} />
+      <ExerciseList planId={plan.id} items={items} past={past} />
       {!past && <ProgressToast done={done} total={exercises.length} nextId={next && `${plan.id}-${next.id}`} />}
     </>
   );
