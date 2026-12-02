@@ -74,7 +74,7 @@ function Row({ exercise: e, remove }: { exercise: SortableExercise; remove: (exe
       ref={setNodeRef}
       // vertical only: the list never reorders sideways
       style={{ transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition }}
-      className={cn("relative flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 bg-card py-1.5 pr-2 pl-1", isDragging && "z-10 shadow-lg")}
+      className={cn("relative flex min-h-14 items-center gap-x-3 bg-card py-1.5 pr-2 pl-1", isDragging && "z-10 shadow-lg")}
     >
       <Button
         ref={setActivatorNodeRef}
@@ -88,13 +88,16 @@ function Row({ exercise: e, remove }: { exercise: SortableExercise; remove: (exe
       >
         <GripVertical aria-hidden />
       </Button>
-      <Link href={`/trainer/uebungen/${e.slug}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold underline-offset-4 hover:underline">
-        {e.title}
-      </Link>
-      {e.categories.map((c) => (
-        <Badge key={c.id} variant="secondary">{c.name}</Badge>
-      ))}
-      <form action={remove.bind(null, e.id)} className="ml-auto">
+      {/* only title and badges wrap, so grip and remove stay on the row's line on phones */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <Link href={`/trainer/uebungen/${e.slug}`} className="-my-2.5 inline-block min-w-11 py-2.5 font-semibold break-words underline-offset-4 hover:underline">
+          {e.title}
+        </Link>
+        {e.categories.map((c) => (
+          <Badge key={c.id} variant="secondary">{c.name}</Badge>
+        ))}
+      </div>
+      <form action={remove.bind(null, e.id)}>
         <Button type="submit" variant="ghost" size="icon" aria-label={`${e.title} aus dem Plan entfernen`}>
           <X aria-hidden />
         </Button>
